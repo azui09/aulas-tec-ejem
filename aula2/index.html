@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aula 2: Supabase + MER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: aula de laboratório, direta, cada slide é uma coisa só
+IDEA: o terminal e o editor do aluno, projetados no telão
+PICTURE: terminais que digitam, simuladores e quizzes no lugar de bullets
+COLOUR and TYPE: identidade EJEM (marinho, vermelho, dourado, cinza claro), Oswald + Inter + JetBrains Mono
+LAYOUT: palco 16:9 fixo de 1600x900 escalado pra tela, rodapé com bloco e progresso
+*/
+:root{--navy:#0F1B2A;--navy2:#22303F;--red:#A91B2E;--red2:#C8283F;--gold:#C49A4A;--bg:#F1F1F1;--ink:#0F1B2A;--mut:#5B6573;--pink:#F8E5E8;--ok:#1F8A5B;--okbg:#E2F3EA;--bad:#B3261E;--term:#0B1320}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#070b12;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;background:var(--bg)}
+.slide{position:absolute;inset:0;display:none;padding:64px 96px 90px;background:var(--bg)}
+.slide.on{display:flex;flex-direction:column;justify-content:center;animation:in .35s ease}
+.slide>.kick,.slide>.cp{align-self:flex-start}
+@keyframes in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.f{transition:none!important}}
+.dark{background:linear-gradient(135deg,#0B1522,#26333F);color:#fff}
+.redbg{background:var(--red);color:#fff}
+.kick{font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--red);padding-bottom:10px;position:relative;display:inline-block}
+.kick::after{content:"";position:absolute;left:0;bottom:0;width:56px;height:4px;background:var(--red)}
+.dark .kick{color:var(--gold)}.dark .kick::after{background:var(--gold)}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;margin:0;line-height:1.05}
+h2{font-size:62px;text-transform:uppercase;margin:12px 0 30px;font-weight:700}
+h3{font-size:30px;font-weight:600}
+p,li{font-size:25px;line-height:1.45;margin:0}
+.lead{font-size:28px;color:var(--mut);max-width:1150px}
+.dark .lead{color:#c9d2dc}
+code,.mono{font-family:"JetBrains Mono",monospace}
+p code,li code,td code,.card code,.tip code{background:#e3e5e9;padding:1px 8px;border-radius:6px;font-size:.88em}
+.dark p code,.dark li code{background:#ffffff1f}
+.row{display:flex;gap:32px;align-items:stretch}
+.col{flex:1}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.card{background:#fff;border-radius:16px;padding:28px 30px;box-shadow:0 2px 0 #0000000d,0 10px 30px #0f1b2a12}
+.card.navy{background:var(--navy);color:#fff}.card.red{background:var(--red);color:#fff}.card.gold{background:var(--gold);color:var(--navy)}
+.card .lab{font:700 14px Inter;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-bottom:10px}
+.card h3{margin-bottom:10px}
+.note{background:var(--pink);border-left:8px solid var(--red);border-radius:0 12px 12px 0;padding:20px 28px;font-size:25px;font-weight:600}
+.note.gold{background:#f6eedf;border-color:var(--gold)}
+.note.ok{background:var(--okbg);border-color:var(--ok)}
+.dark .note{background:#ffffff14;color:#fff}
+.badge{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;font:700 22px Inter;flex:none}
+.badge.n{background:var(--navy);color:#fff}.badge.g{background:var(--gold);color:var(--navy)}
+/* fragments */
+.f{opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}
+.f.v{opacity:1;transform:none}
+/* terminal */
+.term{background:var(--term);border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #0006;color:#dfe6ee;font:21px/1.5 "JetBrains Mono",monospace}
+.term .bar{background:#1a2433;padding:10px 16px;display:flex;align-items:center;gap:8px;font:600 14px Inter;color:#8d9aab}
+.term .bar i{width:13px;height:13px;border-radius:50%;background:#ff5f57}.term .bar i:nth-child(2){background:#febc2e}.term .bar i:nth-child(3){background:#28c840;margin-right:10px}
+.term .body{padding:18px 22px;white-space:pre-wrap}
+.cmd .p{color:#6fd39c}.cmd .p.v{color:#e5c07b}
+.cmd .t{color:#fff}
+.cmd .o{display:none;color:#9fb0c3;margin:2px 0 10px}
+.cmd.done .o{display:block}
+.cmd:not(.done) .t::after{content:"";display:inline-block;width:11px;height:22px;background:#fff;vertical-align:-4px;margin-left:2px;animation:blink 1s steps(1) infinite}
+.cmd.v:not(.done) .t::after{display:inline-block}
+.cmd:not(.v) .t::after{display:none}
+@keyframes blink{50%{opacity:0}}
+.cm{color:#6b7a8c}
+.hl{color:#e5c07b}.gr{color:#6fd39c}.rd{color:#ff7b72}.bl{color:#79b8ff}
+/* code */
+pre.code{margin:0;background:var(--term);color:#dfe6ee;border-radius:14px;padding:22px 26px;font:20px/1.55 "JetBrains Mono",monospace;white-space:pre;overflow:hidden}
+.k{color:#ff7b72}.s{color:#e5c07b}.c{color:#6b7a8c}.fn{color:#79b8ff}.n{color:#d2a8ff}
+pre .line{display:block;border-radius:6px;margin:0 -10px;padding:0 10px}
+pre .line.f:not(.v){display:none}
+pre .add{background:#1f8a5b33}
+pre .del{background:#b3261e33;text-decoration:line-through;text-decoration-color:#ff7b72}
+/* quiz */
+.quiz .q{font:600 30px/1.3 Inter;margin-bottom:24px;max-width:1300px}
+.quiz .ops{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.quiz button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:18px 22px;font:500 23px/1.35 Inter;display:flex;gap:16px;align-items:center;transition:.2s}
+.quiz button:hover{border-color:var(--navy)}
+.quiz button b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--navy);color:#fff;flex:none;font-size:20px}
+.quiz button.right{border-color:var(--ok);background:var(--okbg)}.quiz button.right b{background:var(--ok)}
+.quiz button.wrong{border-color:var(--bad);background:#fbe9e7}.quiz button.wrong b{background:var(--bad)}
+.quiz .exp{display:none;margin-top:22px}
+.quiz.done .exp{display:block}
+.quiz.small .q{font-size:25px;margin-bottom:16px}.quiz.small .ops{grid-template-columns:1fr;gap:10px}.quiz.small button{font-size:20px;padding:12px 16px}
+.cp{display:inline-flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:999px;padding:8px 20px 8px 8px;font:600 18px Inter;margin-bottom:6px}
+.cp span{background:var(--gold);color:var(--navy);border-radius:999px;padding:4px 14px;font-weight:700}
+/* buttons */
+.btn{all:unset;cursor:pointer;background:var(--navy);color:#fff;font:600 20px Inter;padding:12px 22px;border-radius:12px;display:inline-flex;align-items:center;gap:10px}
+.btn:hover{background:var(--red)}
+.btn.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.btn.red{background:var(--red)}.btn.gold{background:var(--gold);color:var(--navy)}
+.btn:focus-visible,.quiz button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+/* footer */
+.foot{position:absolute;left:96px;right:96px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font:600 15px Inter;color:#8a929c;z-index:5;pointer-events:none}
+.foot .nav{pointer-events:auto;display:flex;gap:8px;align-items:center}
+.foot button{all:unset;cursor:pointer;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:#0f1b2a14;font-size:20px;color:inherit}
+.foot button:hover{background:#0f1b2a30}
+.stage[data-th=dark] .foot,.stage[data-th=redbg] .foot{color:#ffffffa0}
+.stage[data-th=dark] .foot button,.stage[data-th=redbg] .foot button{background:#ffffff1c}
+.prog{position:absolute;left:0;bottom:0;height:6px;background:var(--red);transition:width .3s;z-index:6}
+.stage[data-th=redbg] .prog{background:var(--gold)}
+.notes{position:absolute;left:96px;right:96px;bottom:72px;background:#0f1b2aee;color:#fff;border-radius:14px;padding:20px 26px;font:500 21px/1.45 Inter;z-index:7;display:none}
+.notes.on{display:block}
+.notes b{color:var(--gold)}
+/* section divider */
+.sec{display:flex;align-items:center;height:100%;padding:0 0 0 40px}
+.sec .num{font:700 220px Oswald,Impact,sans-serif;line-height:.8;color:#ffffff22;margin-right:40px}
+.sec h1{font-size:120px;text-transform:uppercase}
+.sec .tm{font:600 26px Inter;color:#ffffffc0;margin-top:14px}
+.rail{position:absolute;left:44px;top:60px;bottom:60px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font:700 14px Inter;letter-spacing:.12em;color:var(--gold)}
+.rail span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.rail i{flex:1;width:2px;background:#ffffff40;margin:16px 0}
+.logo{position:absolute;right:120px;top:50%;transform:translateY(-50%);width:380px}
+/* misc widgets */
+.tree{font:21px/1.5 "JetBrains Mono",monospace;background:#fff;border-radius:14px;padding:22px 26px;white-space:pre;box-shadow:0 10px 30px #0f1b2a12}
+.tree .dir{color:var(--red);font-weight:600}
+.tree .hot{cursor:pointer;border-radius:6px;padding:0 6px;margin:0 -6px}
+.tree .hot:hover,.tree .hot.sel{background:var(--gold);color:var(--navy)}
+.hot2{display:inline-block;cursor:pointer;border-radius:6px;outline:2px dashed #e5c07b88;outline-offset:1px}
+.hot2:hover,.hot2.sel{background:#e5c07b33;outline-style:solid}
+.tip{background:#fff;border-radius:16px;padding:26px 30px;box-shadow:0 10px 30px #0f1b2a12;font-size:24px;line-height:1.45;min-height:170px}
+.tip h3{color:var(--red);margin-bottom:8px}
+.counter{display:flex;align-items:center;gap:18px}
+.counter .val{font:700 64px Oswald,Impact,sans-serif;width:90px;text-align:center;color:var(--red)}
+.counter button{all:unset;cursor:pointer;width:52px;height:52px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 28px Inter}
+.counter button:hover{background:var(--red)}
+.flow{display:flex;align-items:center;gap:14px}
+.flow .st{flex:1;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:16px;text-align:center;font:600 21px Inter;transition:.25s}
+.flow .st small{display:block;font:500 16px Inter;color:var(--mut);margin-top:4px}
+.flow .st.on{border-color:var(--red);background:var(--pink);transform:translateY(-6px)}
+.flow .st.past{border-color:var(--navy)}
+.flow .ar{font:700 30px Inter;color:#b5bcc5}
+.zone{background:#fff;border:3px dashed #c6ccd3;border-radius:16px;padding:18px;min-height:330px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px;transition:.2s}
+.zone.over{border-color:var(--red);background:var(--pink)}
+.zone h3{width:100%;margin-bottom:4px}
+.chip{background:var(--navy);color:#fff;font:600 20px "JetBrains Mono",monospace;padding:10px 16px;border-radius:10px;cursor:grab;user-select:none;border:3px solid transparent}
+.chip.sel{border-color:var(--gold)}
+.chip.right{background:var(--ok)}.chip.wrong{background:var(--bad)}
+.pool{display:flex;flex-wrap:wrap;gap:12px;min-height:60px;margin-bottom:22px}
+.browser{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #0f1b2a22}
+.browser .url{background:#e6e9ee;padding:14px 18px;font:500 22px "JetBrains Mono",monospace;display:flex;gap:12px;align-items:center}
+.browser .url span{background:#fff;border-radius:999px;padding:6px 18px;flex:1}
+.browser .pg{padding:30px;font-size:24px;min-height:300px}
+.log{background:var(--term);color:#9fb0c3;border-radius:14px;padding:16px 20px;font:18px/1.6 "JetBrains Mono",monospace;height:330px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.log .e{color:#6fd39c}.log .r{color:#dfe6ee}.log .x{color:#ff7b72}
+.seg{display:flex;gap:10px;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;font:600 22px "JetBrains Mono",monospace;padding:10px 18px;border-radius:10px;background:#fff;border:3px solid #dde1e6}
+.seg button.on{border-color:var(--red);background:var(--pink)}
+.err{background:#fff;border-top:8px solid var(--bad);border-radius:14px;padding:24px 28px;box-shadow:0 14px 40px #0f1b2a22}
+.err h3{color:var(--bad);font:700 24px Inter;margin-bottom:10px}
+.err pre{margin:0;font:19px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;color:#3a2a2a}
+.big{font:700 96px Oswald,Impact,sans-serif;color:var(--red);line-height:1}
+.stat{font:600 20px Inter;color:var(--mut)}
+table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;border-radius:14px;overflow:hidden}
+.tb td,.tb th{padding:14px 20px;border-bottom:1px solid #e6e9ee;text-align:left}
+.tb th{background:var(--navy);color:#fff;font:600 18px Inter;letter-spacing:.04em;text-transform:uppercase}
+.tb tr.on td{background:var(--pink)}
+.check label{display:flex;gap:16px;align-items:flex-start;font-size:23px;line-height:1.4;padding:12px 0;border-bottom:1px solid #e3e6ea;cursor:pointer}
+.check input{width:26px;height:26px;accent-color:var(--red);margin-top:3px;flex:none}
+.check input:checked+span{color:var(--mut);text-decoration:line-through}
+.tag{display:inline-block;font:700 14px Inter;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:6px;background:var(--navy);color:#fff;margin-right:8px;vertical-align:3px}
+.tag.n{background:#000}.tag.d{background:var(--red)}
+.arch{position:relative;height:420px}
+.arch .nd{position:absolute;width:230px;height:112px;background:#ffffff12;border:3px solid #ffffff30;border-radius:16px;padding:14px 16px;transition:.25s}
+.arch .nd b{display:block;font:600 24px Oswald,Impact,sans-serif;letter-spacing:.02em}
+.arch .nd small{font:500 16px Inter;color:#b9c4cf}
+.arch .nd.on{background:var(--red);border-color:#fff;transform:translateY(-6px);box-shadow:0 12px 30px #0008}
+.arch .nd.ext{border-style:dashed}
+.arch svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.aulas{display:flex;gap:10px;margin-top:8px}
+.aulas button{all:unset;cursor:pointer;font:600 19px Inter;color:#fff;padding:10px 16px;border-radius:10px;background:#ffffff18;border:2px solid #ffffff30}
+.aulas button.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.mem{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:20px}
+.mem div{background:#fff;border-radius:14px;padding:16px 20px;text-align:center;font:600 18px Inter;color:var(--mut)}
+.mem b{display:block;font:700 60px Oswald,Impact,sans-serif;color:var(--navy)}
+.mem div.flash{animation:fl .5s}
+@keyframes fl{from{background:#f6eedf}to{background:#fff}}
+.nest{border:3px solid var(--navy);border-radius:16px;padding:18px 22px;font:600 22px Inter}
+.nest .nest{margin-top:14px;border-color:var(--red)}
+.nest .nest .nest{border-color:var(--gold);background:#fff}
+.hand{font:600 24px Inter;display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:16px 24px;margin-bottom:14px}
+.cpu{height:22px;background:#e3e6ea;border-radius:999px;overflow:hidden;margin:14px 0}
+.cpu i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--bad));transition:width .1s}
+.timer{font:700 120px Oswald,Impact,sans-serif;color:var(--red);text-align:center;line-height:1}
+.qm{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--navy);font:700 40px Oswald,Impact,sans-serif;margin-right:18px;vertical-align:middle}
+/* ===== aula 2: widgets novos ===== */
+.mer{position:relative;width:1408px;height:560px}
+.mer svg{position:absolute;inset:0;width:100%;height:100%}
+.mer .ent rect.hd{fill:var(--navy)}
+.mer .ent rect.bd{fill:#fff;stroke:#c6ccd3;stroke-width:2}
+.mer .ent text{font:500 17px "JetBrains Mono",monospace;fill:var(--ink)}
+.mer .ent text.tt{font:700 21px Oswald,Impact,sans-serif;fill:#fff;letter-spacing:.02em}
+.mer .ent text.pk{font-weight:700;fill:var(--red)}
+.mer .ent text.fk{fill:#2A5FA8}
+.mer .ent text.cm{fill:var(--gold);font-weight:700}
+.mer .ent.fato rect.hd{fill:var(--red)}
+.mer .ent.fato rect.bd{stroke:var(--red);stroke-width:3}
+.mer .ed line,.mer .ed path{stroke:var(--navy);stroke-width:3;fill:none}
+.mer .ed .opt{stroke-dasharray:8 6}
+.mer .ed text{font:700 18px Inter;fill:var(--red)}
+.mer .f{transition:opacity .35s}
+.leg{display:flex;gap:26px;font:600 18px Inter;color:var(--mut);margin-top:6px}
+.leg span b{font-family:"JetBrains Mono",monospace}
+/* perguntas x recursos */
+.qlist{display:grid;gap:12px}
+.qlist button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:14px 20px;font:600 22px Inter;transition:.2s}
+.qlist button:hover{border-color:var(--navy)}
+.qlist button.on{border-color:var(--red);background:var(--pink)}
+.res{display:flex;flex-wrap:wrap;gap:12px}
+.res span{font:600 21px "JetBrains Mono",monospace;background:#fff;border:3px solid #dde1e6;border-radius:10px;padding:10px 16px;color:#9aa3ad;transition:.25s}
+.res span.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* json com hotspots */
+.json{background:var(--term);color:#dfe6ee;border-radius:0 0 14px 14px;padding:18px 24px;font:18px/1.5 "JetBrains Mono",monospace;white-space:pre;margin:0}
+.json .k2{color:#79b8ff}.json .s{color:#e5c07b}.json .n{color:#d2a8ff}
+.json .hot2{outline-color:#e5c07b66}
+/* sincronização crm_id */
+.sync{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.sync table{width:100%;border-collapse:collapse;font:500 19px "JetBrains Mono",monospace}
+.sync th{background:var(--navy);color:#fff;font:600 15px Inter;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:10px 14px}
+.sync td{padding:8px 14px;border-bottom:1px solid #eef0f3}
+.sync tr.dup td{background:#fbe9e7;color:var(--bad)}
+.sync tr.upd td{background:#f6eedf}
+.sync tr.new td{animation:fl .6s}
+.sync .wrap{max-height:396px;overflow:hidden}
+/* estrela */
+.star{position:relative;width:1408px;height:520px}
+.star svg{position:absolute;inset:0;width:100%;height:100%}
+.star svg line{stroke:#c6ccd3;stroke-width:4;transition:.25s}
+.star svg line.on{stroke:var(--red);stroke-width:6}
+.star .nd{position:absolute;width:250px;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:12px 16px;text-align:center;transition:.25s;transform:translate(-50%,-50%)}
+.star .nd b{display:block;font:700 26px Oswald,Impact,sans-serif}
+.star .nd small{font:500 16px "JetBrains Mono",monospace;color:var(--mut)}
+.star .nd.on{border-color:var(--red);background:var(--pink);transform:translate(-50%,-56%)}
+.star .nd.fato{background:var(--red);border-color:var(--red);color:#fff;width:300px}
+.star .nd.fato small{color:#ffd9de}
+/* menu do supabase */
+.sbm{background:#1c1c1c;border-radius:14px;padding:16px;display:grid;gap:6px;align-content:start}
+.sbm button{all:unset;cursor:pointer;color:#bbb;font:500 21px Inter;padding:12px 16px;border-radius:8px;display:flex;gap:12px;align-items:center}
+.sbm button:hover{background:#2a2a2a;color:#fff}
+.sbm button.on{background:#2a2a2a;color:#3ECF8E}
+.sbm .ttl{color:#3ECF8E;font:700 18px Inter;letter-spacing:.06em;text-transform:uppercase;padding:6px 16px 12px}
+/* simulador RLS */
+.rls{display:grid;grid-template-columns:430px 1fr;gap:30px}
+.ctl{display:grid;gap:16px;align-content:start}
+.ctl .lb{font:700 14px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.ctl .seg button{font-size:18px;padding:8px 14px}
+.rows{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.rows table{width:100%;border-collapse:collapse;font:500 19px "JetBrains Mono",monospace}
+.rows th{background:var(--navy);color:#fff;font:600 15px Inter;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:10px 14px}
+.rows td{padding:8px 14px;border-bottom:1px solid #eef0f3}
+.rows .vazio{padding:30px;text-align:center;font:600 24px "JetBrains Mono",monospace;color:var(--mut)}
+.verdict{border-radius:12px;padding:14px 20px;font:700 22px Inter;margin-top:14px}
+.verdict.bad{background:#fbe9e7;color:var(--bad)}
+.verdict.ok{background:var(--okbg);color:var(--ok)}
+.verdict.neu{background:#e9edf2;color:var(--navy)}
+.curl{background:var(--term);color:#dfe6ee;border-radius:14px;padding:14px 20px;font:16px/1.5 "JetBrains Mono",monospace;white-space:pre;margin-bottom:14px}
+/* checkpoint da ficha */
+.ckp{display:grid;grid-template-columns:1fr 560px;gap:40px;align-items:start}
+.code-big{font:700 110px "JetBrains Mono",monospace;letter-spacing:.12em;color:var(--red);line-height:1;margin:6px 0 10px}
+.items{display:grid;gap:10px}
+.items div{background:#fff;border-radius:12px;padding:12px 18px;font:500 21px Inter;display:flex;gap:14px;align-items:center}
+.items div b{font:700 18px "JetBrains Mono",monospace;color:var(--red);flex:none}
+.painel{background:#fff;border-radius:16px;padding:22px 26px;box-shadow:0 10px 30px #0f1b2a12;min-height:420px}
+.painel .tp{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.painel .tp h3{font-size:26px}
+.painel .n{font:700 64px Oswald,Impact,sans-serif;color:var(--navy);line-height:1}
+.painel .bar{margin:12px 0}
+.painel .bar .l{display:flex;justify-content:space-between;font:600 18px Inter;margin-bottom:5px}
+.painel .bar .t{height:20px;background:#e9edf2;border-radius:999px;overflow:hidden}
+.painel .bar .t i{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .5s}
+.painel .bar.mid .t i{background:var(--gold)}
+.painel .bar.low .t i{background:var(--bad)}
+.painel .msg{font:500 17px Inter;color:var(--mut);margin-top:10px}
+.qr{background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 30px #0f1b2a12;display:grid;place-items:center}
+.qr img{width:300px;height:300px;image-rendering:pixelated}
+.url-big{font:700 30px "JetBrains Mono",monospace;color:var(--navy);word-break:break-all}
+
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+<!-- CAPA -->
+<section class="slide" style="padding:0" data-b="Abertura">
+  <div style="position:absolute;inset:0 auto 0 0;width:640px;background:linear-gradient(160deg,#0B1522,#2B3846)">
+    <svg viewBox="0 0 200 220" style="position:absolute;left:120px;top:250px;width:400px" aria-label="Logo EJEM"><g fill="#A91B2E"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+  </div>
+  <div style="position:absolute;left:740px;right:90px;top:270px">
+    <div class="kick">Trilha de aprofundamento · Tecnologia EJEM</div>
+    <h1 style="font-size:110px;color:var(--red);margin-top:26px;text-transform:uppercase">Aula 2</h1>
+    <h1 style="font-size:88px;text-transform:uppercase">Supabase + MER</h1>
+    <div style="height:4px;background:var(--gold);margin:30px 0 24px;width:100%"></div>
+    <p style="font-size:30px;font-weight:600">Começa o BI da Loja Aurora</p>
+    <p style="font-size:22px;color:var(--mut);margin-top:12px">Use → e ← pra navegar · F tela cheia · N notas</p>
+  </div>
+</section>
+
+<!-- ROTEIRO -->
+<section class="slide" data-notes="Hoje é a aula mais 'mão na massa' até agora: o MER sai da turma e o RLS a gente quebra antes de explicar. A ficha é nova: explica que ela tem 4 blocos e cada um abre com um código que aparece no slide.">
+  <div class="kick">Hoje</div>
+  <h2>Como vai ser</h2>
+  <div class="row" style="gap:60px">
+    <div class="col" style="flex:1.3">
+      <div style="display:grid;gap:14px">
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">1</span>O cliente e os dados dele</span><span class="stat">7 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">2</span>Fluxograma do sistema</span><span class="stat">3 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">3</span>MER do BI</span><span class="stat">10 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">4</span>Configurando o Supabase</span><span class="stat">7 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">5</span>RLS (o mais importante)</span><span class="stat">13 min</span></div>
+        <div class="hand" style="margin:0;background:var(--navy);color:#fff"><span><span class="badge g" style="margin-right:18px">6</span>Exercício: começa o projeto</span><span class="stat" style="color:#c9d2dc">o resto</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <h3 style="margin-bottom:22px">Legenda</h3>
+      <div style="display:grid;gap:20px">
+        <div class="row" style="gap:18px;align-items:center"><span class="badge n mono">$</span><p>Faz junto no seu PC</p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge g">?</span><p>Pergunta pra turma: <b>responde antes</b></p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge">!</span><p>Demo que <b>quebra de propósito</b></p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge" style="background:var(--ok)">✓</span><p>Checkpoint: <b>bloco novo na ficha</b></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FICHA -->
+<section class="slide" data-notes="Deixa 1 minuto pra todo mundo entrar. O código gerado identifica a pessoa em todas as aulas da trilha: quem perder, você recupera na planilha (aba Pessoas).">
+  <div class="kick">Ficha da aula</div>
+  <h2>Abre no celular ou no PC</h2>
+  <div class="row" style="gap:50px;align-items:center">
+    <div class="col">
+      <div class="url-big" id="fichaUrl" style="font-size:40px;background:#fff;border-radius:16px;padding:24px 30px;box-shadow:0 10px 30px #0f1b2a12"></div>
+      <div style="display:grid;gap:16px;margin-top:30px">
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">1</span><p>Digita seu <b>nome</b>. Na primeira vez sai um <b>código</b>: anota, ele vale pra trilha toda</p></div>
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">2</span><p>Cada bloco abre com um <b>código que aparece no slide</b> de checkpoint</p></div>
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">3</span><p><b>Enviar</b> grava e já mostra a correção. Pode reenviar: vale o último</p></div>
+      </div>
+      <div class="note gold" style="margin-top:26px;font-size:22px">A resposta aberta é lida por uma IA, que aponta o que faltou. Quem avalia de verdade sou eu.</div>
+    </div>
+  </div>
+</section>
+
+<!-- DIVIDER 1 -->
+<section class="slide redbg" data-b="O cliente · 7 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">01</div><div><h1>O cliente</h1><div class="tm">7 min · entender a fonte antes de abrir o editor</div></div></div>
+  <svg class="logo" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- CENARIO -->
+<section class="slide" data-notes="Conta como se fosse uma reunião de kickoff de verdade. Reforça a última frase: o CRM é do cliente, a gente só tem a API e a documentação.">
+  <div class="kick">Kickoff</div>
+  <h2>Loja Aurora quer um BI</h2>
+  <div class="g3">
+    <div class="card navy"><div class="lab" style="color:var(--gold)">Quem é</div><h3>Varejista</h3><p style="font-size:22px;color:#c9d2dc">Vende em 5 regiões do Brasil. Já usa um CRM com clientes, produtos, vendedores e pedidos.</p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">A diretoria quer</div><h3>Acompanhar as vendas</h3><p style="font-size:22px">Faturamento, ticket médio, desempenho dos vendedores, vendas por região e categoria.</p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Os vendedores querem</div><h3>Ver os próprios números</h3><p style="font-size:22px">Mas <b>só os deles</b>. Vendedor não vê a venda do colega.</p></div>
+  </div>
+  <div class="note f" style="margin-top:30px">O CRM não é nosso. A gente só tem <b>a API</b> e <b>a documentação</b> dele. É assim que muito projeto de dados chega na EJEM.</div>
+</section>
+
+<!-- PERGUNTAS x RECURSOS -->
+<section class="slide" data-notes="Pergunta pra turma antes de clicar: 'quais recursos da API eu preciso pra responder isso?'. A última pergunta é a pegadinha: lucro precisa de custo, e a API não tem custo. Nem toda pergunta do cliente dá pra responder com os dados que ele tem.">
+  <div class="kick">Pergunta de negócio → dado</div>
+  <h2><span class="qm">?</span>Dá pra responder com a API?</h2>
+  <div class="row" style="gap:50px">
+    <div class="qlist col" id="qList" style="flex:1.1">
+      <button data-r="pedidos itens status">Quanto faturamos por mês?</button>
+      <button data-r="pedidos itens status">Qual o ticket médio?</button>
+      <button data-r="pedidos itens status vendedores">Quem são os melhores vendedores?</button>
+      <button data-r="pedidos itens status clientes vendedores regioes">Qual região vende mais?</button>
+      <button data-r="pedidos itens status produtos categorias">Que categoria mais cresce?</button>
+      <button data-r="pedidos status">Quanto a gente cancela?</button>
+      <button data-r="">Qual o nosso lucro?</button>
+    </div>
+    <div class="col">
+      <div class="lab" style="font:700 14px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:12px">Recursos e campos da API do CRM</div>
+      <div class="res" id="qRes">
+        <span data-k="regioes">regioes</span><span data-k="vendedores">vendedores</span><span data-k="categorias">categorias</span><span data-k="produtos">produtos</span><span data-k="clientes">clientes</span><span data-k="pedidos">pedidos</span><span data-k="itens">pedidos[].itens</span><span data-k="status">pedidos[].status</span>
+      </div>
+      <div class="tip" id="qTip" style="margin-top:24px"><p style="color:var(--mut)">Clica numa pergunta.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SWAGGER -->
+<section class="slide" data-notes="Abre o Swagger de verdade no botão e faz uma request ao vivo. Depois volta aqui e clica nos trechos destacados. Os campos exatos podem mudar: o que vale é o Swagger publicado.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Lendo a fonte</div>
+  <h2 style="margin-bottom:20px">Um pedido, do jeito que o CRM entrega</h2>
+  <div class="row" style="gap:36px">
+    <div class="browser col" style="flex:1.45">
+      <div class="url">GET <span>/api/v1/pedidos/?page=1&amp;page_size=1</span></div>
+      <pre class="json"><span class="hot2" data-k="key">X-API-Key: ••••••••</span>
+{
+  <span class="hot2" data-k="pag"><span class="k2">"count"</span>: <span class="n">15000</span>, <span class="k2">"next"</span>: <span class="s">"...?page=2"</span>,</span> <span class="k2">"previous"</span>: <span class="n">null</span>,
+  <span class="k2">"results"</span>: [{
+    <span class="hot2" data-k="id"><span class="k2">"id"</span>: <span class="n">48213</span></span>,
+    <span class="hot2" data-k="fk"><span class="k2">"cliente"</span>: <span class="n">1207</span>, <span class="k2">"vendedor"</span>: <span class="n">14</span></span>,
+    <span class="k2">"data"</span>: <span class="s">"2025-11-28"</span>,
+    <span class="hot2" data-k="st"><span class="k2">"status"</span>: <span class="s">"pago"</span></span>,
+    <span class="hot2" data-k="din"><span class="k2">"valor_total"</span>: <span class="s">"1289.90"</span></span>,
+    <span class="hot2" data-k="it"><span class="k2">"itens"</span>: [
+      { <span class="k2">"id"</span>: <span class="n">90121</span>, <span class="k2">"produto"</span>: <span class="n">212</span>,
+        <span class="k2">"quantidade"</span>: <span class="n">2</span>, <span class="k2">"preco_unitario"</span>: <span class="s">"644.95"</span> }
+    ]</span>
+  }]
+}</pre>
+    </div>
+    <div class="col" style="display:grid;gap:18px;align-content:start">
+      <div class="tip" id="swTip"><p style="color:var(--mut)">Clica nos trechos com borda tracejada.</p></div>
+      <a class="btn red" id="swLink" target="_blank" rel="noopener">Abrir o Swagger do CRM ↗</a>
+    </div>
+  </div>
+</section>
+
+<!-- FONTE: O QUE JÁ DÁ PRA VER -->
+<section class="slide" data-notes="Só planta a semente: a limpeza é aula 3. O ponto é que ler a fonte antes evita surpresa depois.">
+  <div class="kick">Antes do editor</div>
+  <h2>O que a fonte já conta pra gente</h2>
+  <div class="g3">
+    <div class="card"><div class="lab" style="color:var(--red)">Volume</div><h3>Paginada</h3><p style="font-size:22px">~15 mil pedidos em 2 anos. Vem de página em página: tem que seguir o <code>next</code>.</p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Acesso</div><h3>Chave e limite</h3><p style="font-size:22px">Header <code>X-API-Key</code> e limite de requests por minuto. Somente leitura.</p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Sujeira</div><h3>Dado real é torto</h3><p style="font-size:22px">E-mail nulo, cliente duplicado com espaço no nome, data em formato diferente.</p></div>
+  </div>
+  <div class="note f" style="margin-top:30px">Em projeto de dados, o primeiro passo é <b>entender a fonte</b>. O editor vem depois.</div>
+</section>
+
+<!-- FLUXOS (bloco 2) -->
+<section class="slide" data-b="Fluxograma · 3 min" data-notes="Dois desenhos, dois públicos. O fluxo de dados é pra gente (arquitetura); o do usuário é pro cliente (o que ele vai fazer na tela). O BI precisa dos dois porque um sem o outro deixa buraco: dado sem tela ou tela sem dado.">
+  <div class="kick">Bloco 2 · Fluxograma</div>
+  <h2>Dois fluxos, dois públicos</h2>
+  <h3 style="margin-bottom:14px;color:var(--red)">Fluxo dos dados</h3>
+  <div class="flow f">
+    <div class="st">API do CRM<small>fonte, só leitura</small></div><div class="ar">→</div>
+    <div class="st">Sincronização<small>ETL · aula 3</small></div><div class="ar">→</div>
+    <div class="st">Supabase<small>banco do BI · hoje</small></div><div class="ar">→</div>
+    <div class="st">Indicadores<small>DRF · aula 4</small></div><div class="ar">→</div>
+    <div class="st">Dashboard<small>Next · aula 4</small></div>
+  </div>
+  <h3 style="margin:36px 0 14px;color:var(--red)">Fluxo do usuário</h3>
+  <div class="flow f">
+    <div class="st">Login<small>Google · aula 5</small></div><div class="ar">→</div>
+    <div class="st">Dashboard<small>filtro de período</small></div><div class="ar">→</div>
+    <div class="st">Detalhe<small>vendedor, região</small></div><div class="ar">→</div>
+    <div class="st">Exportar<small>relatório · aula 5</small></div><div class="ar">→</div>
+    <div class="st">Perguntar<small>assistente · aulas 6-7</small></div>
+  </div>
+  <p class="lead f" style="margin-top:30px">Um é <b>arquitetura</b> (pra gente). O outro é <b>o que o cliente faz na tela</b> (pra validar com ele).</p>
+</section>
+
+<!-- DIVIDER 3 -->
+<section class="slide redbg" data-b="MER · 10 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">03</div><div><h1>MER</h1><div class="tm">10 min · o banco do BI sai da API</div></div></div>
+  <svg class="logo" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- VOCAB -->
+<section class="slide" data-notes="Rápido: a maioria já viu em BD. Usa o exemplo da direita, que é o próprio projeto.">
+  <div class="kick">Vocabulário</div>
+  <h2>Cinco palavras do MER</h2>
+  <table class="tb">
+    <tr><th style="width:280px">Termo</th><th>O que é</th><th style="width:460px">No BI da Aurora</th></tr>
+    <tr><td><b>Entidade</b></td><td>Uma "coisa" que vira tabela</td><td><code>Pedido</code>, <code>Cliente</code></td></tr>
+    <tr><td><b>Atributo</b></td><td>Uma característica, vira coluna</td><td><code>data</code>, <code>status</code></td></tr>
+    <tr><td><b>Chave primária</b></td><td>Identifica uma linha, única e nunca nula</td><td><code>Pedido.id</code></td></tr>
+    <tr><td><b>Chave estrangeira</b></td><td>Aponta pra chave primária de outra tabela</td><td><code>Pedido.cliente_id</code> → <code>Cliente.id</code></td></tr>
+    <tr><td><b>Cardinalidade</b></td><td>Quantos de um lado ligam com quantos do outro</td><td>1 cliente tem N pedidos</td></tr>
+  </table>
+</section>
+
+<!-- CARDINALIDADE -->
+<section class="slide" data-notes="O N:N é o que mais pega. Pergunta: 'um pedido tem vários produtos e um produto aparece em vários pedidos, onde eu guardo a quantidade?'. Resposta: numa tabela no meio, que é o ItemPedido.">
+  <div class="kick">Cardinalidade</div>
+  <h2>Onde fica a chave estrangeira?</h2>
+  <div class="seg" id="cardSeg" style="margin-bottom:26px"><button data-m="1n">1:N</button><button data-m="nn">N:N</button><button data-m="11">1:1 opcional</button></div>
+  <div class="row" style="gap:40px">
+    <pre class="code col" id="cardCode" style="flex:1.2;font-size:21px"></pre>
+    <div class="tip col" id="cardTip"></div>
+  </div>
+</section>
+
+<!-- MER COLETIVO -->
+<section class="slide" data-hook="mer" data-notes="Construção coletiva: antes de cada →, pergunta 'qual recurso da API vira a próxima tabela e com quem ela liga?'. Ordem: Região, Vendedor, Categoria, Produto, Cliente, Pedido, ItemPedido (os itens vêm embutidos no pedido, mas viram tabela própria) e por último Profile, que NÃO vem do CRM.">
+  <div class="kick">Construção coletiva</div>
+  <h2 style="margin-bottom:14px">O MER do BI</h2>
+  <div class="mer"><svg viewBox="0 0 1408 560"><g class="f" data-o="1"><g class="ent" data-g="1">
+<rect class="bd" x="1104" y="8" width="300" height="156" rx="10"/>
+<rect class="hd" x="1104" y="8" width="300" height="36" rx="10"/>
+<rect class="hd" x="1104" y="28" width="300" height="16"/>
+<text class="tt" x="1118" y="34">Regiao</text>
+<text class="pk" x="1118" y="72">id<tspan style="font-size:13px;fill:#8a929c">  PK</tspan></text>
+<text class="cm" x="1118" y="98">crm_id<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="1118" y="124">nome<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="1118" y="150">uf<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+</g></g><g class="f" data-o="2"><g class="ed" data-g="2"><path class="" d="M1036 100 L1104 100"/><text x="1042" y="92">N</text><text x="1090" y="92">1</text></g><g class="ent" data-g="2">
+<rect class="bd" x="736" y="8" width="300" height="156" rx="10"/>
+<rect class="hd" x="736" y="8" width="300" height="36" rx="10"/>
+<rect class="hd" x="736" y="28" width="300" height="16"/>
+<text class="tt" x="750" y="34">Vendedor</text>
+<text class="pk" x="750" y="72">id<tspan style="font-size:13px;fill:#8a929c">  PK</tspan></text>
+<text class="cm" x="750" y="98">crm_id<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="750" y="124">nome<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="fk" x="750" y="150">regiao_id<tspan style="font-size:13px;fill:#8a929c">  FK</tspan></text>
+</g></g><g class="f" data-o="3"><g class="ent" data-g="3">
+<rect class="bd" x="0" y="8" width="300" height="130" rx="10"/>
+<rect class="hd" x="0" y="8" width="300" height="36" rx="10"/>
+<rect class="hd" x="0" y="28" width="300" height="16"/>
+<text class="tt" x="14" y="34">Categoria</text>
+<text class="pk" x="14" y="72">id<tspan style="font-size:13px;fill:#8a929c">  PK</tspan></text>
+<text class="cm" x="14" y="98">crm_id<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="14" y="124">nome<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+</g></g><g class="f" data-o="4"><g class="ed" data-g="4"><path class="" d="M150 138 L150 300"/><text x="158" y="160">1</text><text x="158" y="292">N</text></g><g class="ent" data-g="4">
+<rect class="bd" x="0" y="300" width="300" height="182" rx="10"/>
+<rect class="hd" x="0" y="300" width="300" height="36" rx="10"/>
+<rect class="hd" x="0" y="320" width="300" height="16"/>
+<text class="tt" x="14" y="326">Produto</text>
+<text class="pk" x="14" y="364">id<tspan style="font-size:13px;fill:#8a929c">  PK</tspan></text>
+<text class="cm" x="14" y="390">crm_id<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="14" y="416">nome<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="fk" x="14" y="442">categoria_id<tspan style="font-size:13px;fill:#8a929c">  FK</tspan></text>
+<text class="" x="14" y="468">preco<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+</g></g><g class="f" data-o="5"><g class="ed" data-g="5"><path class="" d="M1254 164 L1254 300"/><text x="1262" y="186">1</text><text x="1262" y="292">N</text></g><g class="ent" data-g="5">
+<rect class="bd" x="1104" y="300" width="300" height="208" rx="10"/>
+<rect class="hd" x="1104" y="300" width="300" height="36" rx="10"/>
+<rect class="hd" x="1104" y="320" width="300" height="16"/>
+<text class="tt" x="1118" y="326">Cliente</text>
+<text class="pk" x="1118" y="364">id<tspan style="font-size:13px;fill:#8a929c">  PK</tspan></text>
+<text class="cm" x="1118" y="390">crm_id<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="1118" y="416">nome<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="1118" y="442">email<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="1118" y="468">cidade<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="fk" x="1118" y="494">regiao_id<tspan style="font-size:13px;fill:#8a929c">  FK</tspan></text>
+</g></g><g class="f" data-o="6"><g class="ed" data-g="6"><path class="" d="M886 164 L886 300"/><text x="894" y="186">1</text><text x="894" y="292">N</text></g><g class="ed" data-g="6"><path class="" d="M1036 400 L1104 400"/><text x="1042" y="392">N</text><text x="1090" y="392">1</text></g><g class="ent" data-g="6">
+<rect class="bd" x="736" y="300" width="300" height="234" rx="10"/>
+<rect class="hd" x="736" y="300" width="300" height="36" rx="10"/>
+<rect class="hd" x="736" y="320" width="300" height="16"/>
+<text class="tt" x="750" y="326">Pedido</text>
+<text class="pk" x="750" y="364">id<tspan style="font-size:13px;fill:#8a929c">  PK</tspan></text>
+<text class="cm" x="750" y="390">crm_id<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="fk" x="750" y="416">cliente_id<tspan style="font-size:13px;fill:#8a929c">  FK</tspan></text>
+<text class="fk" x="750" y="442">vendedor_id<tspan style="font-size:13px;fill:#8a929c">  FK</tspan></text>
+<text class="" x="750" y="468">data<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="750" y="494">status<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="750" y="520">valor_total<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+</g></g><g class="f" data-o="7"><g class="ed" data-g="7"><path class="" d="M300 400 L368 400"/><text x="306" y="392">1</text><text x="354" y="392">N</text></g><g class="ed" data-g="7"><path class="" d="M668 400 L736 400"/><text x="674" y="392">N</text><text x="722" y="392">1</text></g><g class="ent" data-g="7">
+<rect class="bd" x="368" y="300" width="300" height="234" rx="10"/>
+<rect class="hd" x="368" y="300" width="300" height="36" rx="10"/>
+<rect class="hd" x="368" y="320" width="300" height="16"/>
+<text class="tt" x="382" y="326">ItemPedido</text>
+<text class="pk" x="382" y="364">id<tspan style="font-size:13px;fill:#8a929c">  PK</tspan></text>
+<text class="cm" x="382" y="390">crm_id<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="fk" x="382" y="416">pedido_id<tspan style="font-size:13px;fill:#8a929c">  FK</tspan></text>
+<text class="fk" x="382" y="442">produto_id<tspan style="font-size:13px;fill:#8a929c">  FK</tspan></text>
+<text class="" x="382" y="468">quantidade<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="382" y="494">preco_unitario<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="382" y="520">subtotal<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+</g></g><g class="f" data-o="8"><g class="ed" data-g="8"><path class="opt" d="M668 68 L736 68"/><text x="672" y="60">0..1</text><text x="722" y="60">1</text></g><g class="ent" data-g="8">
+<rect class="bd" x="368" y="8" width="300" height="156" rx="10"/>
+<rect class="hd" x="368" y="8" width="300" height="36" rx="10"/>
+<rect class="hd" x="368" y="28" width="300" height="16"/>
+<text class="tt" x="382" y="34">Profile</text>
+<text class="pk" x="382" y="72">id (uuid = auth)<tspan style="font-size:13px;fill:#8a929c">  PK</tspan></text>
+<text class="" x="382" y="98">nome<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="" x="382" y="124">papel<tspan style="font-size:13px;fill:#8a929c"></tspan></text>
+<text class="fk" x="382" y="150">vendedor_id<tspan style="font-size:13px;fill:#8a929c">  FK</tspan></text>
+</g></g></svg></div>
+  <div class="leg"><span><b style="color:var(--red)">PK</b> chave primária</span><span><b style="color:#2A5FA8">FK</b> chave estrangeira</span><span><b style="color:var(--gold)">crm_id</b> id na fonte</span><span>- - - opcional</span><span id="merCount" style="margin-left:auto"></span></div>
+</section>
+
+<!-- CRM_ID -->
+<section class="slide" data-notes="Roda 'sincronizar' três vezes no modo sem crm_id: a tabela triplica. Troca pro modo com crm_id e roda de novo: fica em 3. Depois clica 'CRM mudou um e-mail' pra mostrar o update no lugar. Essa é a palavra da aula 3: idempotente.">
+  <div class="kick">Por que guardar o crm_id?</div>
+  <h2 style="margin-bottom:20px">Sincronizar duas vezes não pode duplicar</h2>
+  <div class="row" style="gap:36px">
+    <div class="col" style="flex:.85;display:grid;gap:16px;align-content:start">
+      <div class="seg" id="syncSeg"><button data-m="sem">sem crm_id</button><button data-m="com">com crm_id</button></div>
+      <div class="row" style="gap:12px;flex-wrap:wrap"><button class="btn" id="syncRun">sincronizar</button><button class="btn ghost" id="syncMud">CRM mudou um e-mail</button><button class="btn ghost" id="syncReset">limpar</button></div>
+      <div class="log" id="syncLog" style="height:250px"></div>
+    </div>
+    <div class="col">
+      <div class="sync"><div class="wrap"><table><thead><tr><th>id</th><th>crm_id</th><th>nome</th><th>email</th></tr></thead><tbody id="syncBody"></tbody></table></div></div>
+      <p class="stat" id="syncStat" style="margin-top:12px"></p>
+    </div>
+  </div>
+</section>
+
+<!-- FATO E DIMENSÕES -->
+<section class="slide" data-notes="Clica nas perguntas. Ponto bom de discussão: 'por região' é a região do cliente ou do vendedor? Os dois caminhos existem no MER, e quem decide é o cliente. Isso é pergunta pra kickoff, não pra código.">
+  <div class="kick">Leitura de BI</div>
+  <h2 style="margin-bottom:10px">Um fato e vários "por"</h2>
+  <div class="row" style="gap:30px;align-items:flex-start">
+    <div class="star" style="width:1060px;height:560px" id="star">
+      <svg viewBox="0 0 1060 560"><line data-k="produto" x1="400" y1="280" x2="400" y2="70"/><line data-k="categoria" x1="400" y1="70" x2="120" y2="70"/><line data-k="pedido" x1="400" y1="280" x2="720" y2="280"/><line data-k="cliente" x1="720" y1="280" x2="720" y2="490"/><line data-k="vendedor" x1="720" y1="280" x2="720" y2="70"/><line data-k="rcli" x1="720" y1="490" x2="400" y2="490"/><line data-k="rven" x1="720" y1="70" x2="955" y2="70"/></svg>
+      <div class="nd fato" style="left:400px;top:280px"><b>ItemPedido</b><small>quantidade · subtotal</small></div>
+      <div class="nd" data-k="produto" style="left:400px;top:70px;width:220px"><b>Produto</b><small>nome · preco</small></div>
+      <div class="nd" data-k="categoria" style="left:120px;top:70px;width:200px"><b>Categoria</b></div>
+      <div class="nd" data-k="pedido" style="left:720px;top:280px;width:200px"><b>Pedido</b><small>data · status</small></div>
+      <div class="nd" data-k="cliente" style="left:720px;top:490px;width:200px"><b>Cliente</b></div>
+      <div class="nd" data-k="vendedor" style="left:720px;top:70px;width:200px"><b>Vendedor</b></div>
+      <div class="nd" data-k="rcli" style="left:400px;top:490px;width:220px"><b>Região</b><small>do cliente</small></div>
+      <div class="nd" data-k="rven" style="left:955px;top:70px;width:190px"><b>Região</b><small>do vendedor</small></div>
+    </div>
+    <div class="col" style="display:grid;gap:10px">
+      <div class="qlist" id="starQ">
+        <button data-k="pedido">por mês</button>
+        <button data-k="pedido vendedor">por vendedor</button>
+        <button data-k="produto categoria">por categoria</button>
+        <button data-k="produto">top produtos</button>
+        <button data-k="pedido cliente rcli">por região ?</button>
+      </div>
+      <div class="tip" id="starTip" style="min-height:0;font-size:21px">O <b>fato</b> é o que se mede: cada linha é a venda de um produto. O resto são as dimensões.</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROFILE -->
+<section class="slide" data-notes="Profile é a primeira tabela que não vem do CRM: é do nosso sistema. O id é o mesmo UID do Supabase Auth, e isso vai ser o fio que liga tudo na aula 5.">
+  <div class="kick">A tabela que não vem do CRM</div>
+  <h2>Profile: quem pode ver o quê</h2>
+  <div class="row" style="gap:40px">
+    <pre class="code col" style="font-size:22px"><span class="c">-- protótipo de hoje (GUI ou SQL Editor)</span>
+<span class="k">create table</span> profiles (
+  id          <span class="fn">uuid</span> <span class="k">primary key</span>
+              <span class="k">references</span> auth.users(id),
+  nome        <span class="fn">text</span>,
+  papel       <span class="fn">text</span> <span class="k">check</span> (papel <span class="k">in</span>
+              (<span class="s">'gestor'</span>, <span class="s">'vendedor'</span>)),
+  vendedor_id <span class="fn">uuid</span> <span class="k">references</span> vendedores(id)
+);</pre>
+    <div class="col" style="display:grid;gap:18px;align-content:start">
+      <div class="card"><div class="lab" style="color:var(--red)">id</div><p style="font-size:22px">É o <b>mesmo UID</b> do usuário no Supabase Auth. Nada de id próprio.</p></div>
+      <div class="card"><div class="lab" style="color:var(--red)">papel</div><p style="font-size:22px"><b>gestor</b> vê tudo. <b>vendedor</b> vê só as vendas dele.</p></div>
+      <div class="card"><div class="lab" style="color:var(--red)">vendedor_id</div><p style="font-size:22px">Liga o login ao vendedor que veio do CRM. Gestor deixa vazio.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CHECKPOINT A -->
+<section class="slide" data-ck="A" data-notes="Deixa uns 2 minutos. Abre o painel quando metade tiver enviado. Se o A2 (crm_id) estiver baixo, volta no slide da sincronização.">
+  <span class="cp"><span>✓ Checkpoint A</span>Fonte e MER</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <p class="lead">Código pra abrir o bloco A na ficha</p>
+      <div class="code-big">AU7K</div>
+      <div class="items">
+        <div><b>A1</b>Cardinalidade e chave estrangeira de Pedido e ItemPedido</div>
+        <div><b>A2</b>Pra que serve o <code>crm_id</code></div>
+        <div><b>A3</b>Qual tabela é o fato</div>
+      </div>
+    </div>
+    <div class="painel" data-painel="A"></div>
+  </div>
+</section>
+
+<!-- DIVIDER 4 -->
+<section class="slide redbg" data-b="Supabase · 7 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">04</div><div><h1>Supabase</h1><div class="tm">7 min · um Postgres de verdade, com GUI e serviços em volta</div></div></div>
+  <svg class="logo" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- CRIAR PROJETO -->
+<section class="slide" data-notes="Todo mundo cria o projeto junto. Insiste na senha do banco: ela não aparece de novo e a aula 3 depende dela.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Faz junto</div>
+  <h2>Criando o projeto</h2>
+  <div class="row" style="gap:40px">
+    <div class="check col" style="flex:1.3">
+      <label><input type="checkbox"><span>Entra em <code>supabase.com</code> com o GitHub</span></label>
+      <label><input type="checkbox"><span>Cria uma organização (pode ser pessoal, plano Free)</span></label>
+      <label><input type="checkbox"><span>Novo projeto: <code>bi-aurora</code></span></label>
+      <label><input type="checkbox"><span>Região: <b>South America (São Paulo)</b>, mais perto, menos latência</span></label>
+      <label><input type="checkbox"><span>Gera a senha do banco e <b>guarda num lugar seguro</b></span></label>
+    </div>
+    <div class="col" style="display:grid;gap:18px;align-content:start">
+      <div class="note">A senha do banco não aparece de novo. A aula 3 conecta o Django com ela.</div>
+      <div class="note gold" style="font-size:22px">Plano Free pausa o projeto depois de uma semana sem uso. Se sumiu, é só dar <b>Restore</b>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- TOUR -->
+<section class="slide" data-notes="Clica em cada item enquanto mostra no seu Supabase ao vivo. O ponto central: por baixo é um Postgres normal. O resto é serviço em volta.">
+  <div class="kick">Tour</div>
+  <h2>O que tem no painel</h2>
+  <div class="row" style="gap:36px">
+    <div class="sbm" id="sbMenu" style="width:400px">
+      <div class="ttl">bi-aurora</div>
+      <button data-k="table">▦ Table Editor</button>
+      <button data-k="sql">⌘ SQL Editor</button>
+      <button data-k="db">◫ Database</button>
+      <button data-k="auth">◉ Authentication</button>
+      <button data-k="storage">▣ Storage</button>
+      <button data-k="adv">⚠ Advisors</button>
+      <button data-k="set">⚙ Project Settings</button>
+    </div>
+    <div class="tip col" id="sbTip" style="min-height:420px"></div>
+  </div>
+</section>
+
+<!-- CHAVES -->
+<section class="slide" data-notes="O Supabase está aposentando as chaves antigas anon e service_role até o fim de 2026. Projeto novo usa publishable e secret. Quem achar tutorial falando de anon key: é a mesma ideia da publishable.">
+  <div class="kick">As chaves do projeto</div>
+  <h2>Uma pode ir pro front. A outra nunca.</h2>
+  <div class="g2">
+    <div class="card" style="border-top:8px solid var(--ok)"><div class="lab" style="color:var(--ok)">Publishable · <code>sb_publishable_...</code></div><h3>Pública por natureza</h3><p style="font-size:22px">Vai pro front. Qualquer um que abrir o DevTools vê. <b>Respeita o RLS</b>.</p><p style="font-size:18px;color:var(--mut);margin-top:10px">Nome antigo: <code>anon</code></p></div>
+    <div class="card" style="border-top:8px solid var(--bad)"><div class="lab" style="color:var(--bad)">Secret · <code>sb_secret_...</code></div><h3>Passa por cima de tudo</h3><p style="font-size:22px">Só no servidor. <b>Ignora o RLS</b>. Nunca no front, nunca no git.</p><p style="font-size:18px;color:var(--mut);margin-top:10px">Nome antigo: <code>service_role</code></p></div>
+  </div>
+  <table class="tb f" style="margin-top:26px;font-size:21px">
+    <tr><th>O quê</th><th>Onde acha</th><th>Quem usa</th></tr>
+    <tr><td>URL do projeto</td><td>Project Settings → API</td><td>front e back</td></tr>
+    <tr><td>Chaves</td><td>Project Settings → API Keys</td><td>publishable no front</td></tr>
+    <tr><td>Connection string</td><td>botão <b>Connect</b> no topo</td><td>o Django, na aula 3</td></tr>
+  </table>
+</section>
+
+<!-- CHECKPOINT B -->
+<section class="slide" data-ck="B" data-notes="Uma pergunta só, aberta. A IA aponta o que faltou; quem errar pode reenviar. Lê 2 ou 3 respostas em voz alta no painel da planilha se der tempo.">
+  <span class="cp"><span>✓ Checkpoint B</span>Supabase</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <p class="lead">Código pra abrir o bloco B na ficha</p>
+      <div class="code-big">SB4Q</div>
+      <div class="items"><div><b>B1</b>Em 2 ou 3 frases: por que a secret key nunca pode ir pro front?</div></div>
+      <p class="stat" style="margin-top:16px">Resposta aberta, lida pela IA quando você envia.</p>
+    </div>
+    <div class="painel" data-painel="B"></div>
+  </div>
+</section>
+
+<!-- DIVIDER 5 -->
+<section class="slide redbg" data-b="RLS · 13 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">05</div><div><h1>RLS</h1><div class="tm">13 min · o bloco mais importante da aula</div></div></div>
+  <svg class="logo" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- API AUTOMATICA -->
+<section class="slide" data-notes="Impacto primeiro, teoria depois. Antes do próximo slide, faz a demo real: tabela pedidos sem RLS, alguns dados, curl com a publishable key.">
+  <div class="kick">O detalhe que ninguém lê</div>
+  <h2>Toda tabela vira uma API</h2>
+  <div class="row" style="gap:40px;align-items:center">
+    <div class="col">
+      <p class="lead" style="margin-bottom:24px">Criou a tabela em <code>public</code>? O Supabase já gerou um endpoint REST pra ela. Sem você pedir.</p>
+      <div class="flow">
+        <div class="st">tabela<small>public.pedidos</small></div><div class="ar">→</div>
+        <div class="st on">endpoint<small>/rest/v1/pedidos</small></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="curl">curl "https://xyz.supabase.co/rest/v1/pedidos" \
+  -H "apikey: sb_publishable_..."</div>
+      <div class="note f">E a publishable key está no front, à vista. Quem consegue chamar esse endpoint?</div>
+    </div>
+  </div>
+</section>
+
+<!-- SIMULADOR RLS -->
+<section class="slide" data-notes="Roteiro: 1) RLS desligado + visitante: vazamento, o faturamento inteiro na tela. 2) Liga o RLS sem policy: lista vazia pra todo mundo, sem erro. 3) Policy por papel: gestor vê tudo, Bruno vê só os dele, visitante nada. Pergunta antes de cada clique: 'o que vai voltar?'.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>Quebrando de propósito</div>
+  <h2 style="margin-bottom:18px">Mesma request, respostas diferentes</h2>
+  <div class="rls">
+    <div class="ctl">
+      <div><div class="lb">RLS na tabela pedidos</div><div class="seg" id="rlsOn"><button data-v="off">desligado</button><button data-v="on">ligado</button></div></div>
+      <div><div class="lb">Policies</div><div class="seg" id="rlsPol"><button data-v="none">nenhuma</button><button data-v="papel">por papel</button></div></div>
+      <div><div class="lb">Quem chama</div><div class="seg" id="rlsWho"><button data-v="anon">visitante</button><button data-v="ana">Ana · gestor</button><button data-v="bruno">Bruno · vendedor</button></div></div>
+      <div class="verdict" id="rlsVer"></div>
+    </div>
+    <div>
+      <div class="curl" id="rlsCurl"></div>
+      <div class="rows"><table><thead><tr><th>crm_id</th><th>vendedor</th><th>data</th><th>status</th><th style="text-align:right">valor_total</th></tr></thead><tbody id="rlsBody"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- POLICIES POR OPERAÇÃO -->
+<section class="slide" data-notes="USING filtra as linhas que já existem. WITH CHECK valida a linha nova que vai ser gravada. UPDATE tem os dois porque lê uma linha e grava outra.">
+  <div class="kick">Policies</div>
+  <h2>Uma regra por operação</h2>
+  <table class="tb">
+    <tr><th style="width:220px">Operação</th><th style="width:330px">Cláusula</th><th>Pergunta que ela responde</th></tr>
+    <tr><td><b>SELECT</b></td><td><code>USING</code></td><td>Quais linhas existentes você pode <b>ver</b>?</td></tr>
+    <tr><td><b>INSERT</b></td><td><code>WITH CHECK</code></td><td>A linha nova que você quer <b>gravar</b> é permitida?</td></tr>
+    <tr><td><b>UPDATE</b></td><td><code>USING</code> + <code>WITH CHECK</code></td><td>Qual linha pode mexer, e como ela pode ficar depois?</td></tr>
+    <tr><td><b>DELETE</b></td><td><code>USING</code></td><td>Quais linhas você pode <b>apagar</b>?</td></tr>
+  </table>
+  <div class="note f" style="margin-top:28px">No BI, <b>ninguém escreve pela API do Supabase</b>. Só criamos policy de SELECT. Quem grava é a sincronização, pelo Django.</div>
+</section>
+
+<!-- FUNÇÕES AUXILIARES -->
+<section class="slide" data-notes="auth.uid() é o UID de quem fez a request, lido do token. As funções leem o papel e o vendedor do profile. security definer roda com o dono da função, então ela consegue ler profiles mesmo com RLS lá. O search_path fixo evita que alguém sequestre a função com uma tabela de mesmo nome em outro schema (o Advisor do Supabase reclama sem isso).">
+  <div class="kick">auth.uid() e funções auxiliares</div>
+  <h2 style="margin-bottom:20px">Quem está pedindo?</h2>
+  <div class="row" style="gap:36px">
+<pre class="code col" style="flex:1.5;font-size:19px"><span class="line"><span class="k">create function</span> <span class="fn">papel_atual</span>() <span class="k">returns</span> text</span><span class="line">language sql stable <span class="k">security definer</span></span><span class="line add f"><span class="k">set</span> search_path = public</span><span class="line"><span class="k">as</span> $$ <span class="k">select</span> papel <span class="k">from</span> profiles</span><span class="line">      <span class="k">where</span> id = <span class="hl">auth.uid()</span> $$;</span><span class="line"> </span><span class="line"><span class="k">create function</span> <span class="fn">vendedor_atual</span>() <span class="k">returns</span> uuid</span><span class="line">language sql stable <span class="k">security definer</span></span><span class="line add f"><span class="k">set</span> search_path = public</span><span class="line"><span class="k">as</span> $$ <span class="k">select</span> vendedor_id <span class="k">from</span> profiles</span><span class="line">      <span class="k">where</span> id = <span class="hl">auth.uid()</span> $$;</span></pre>
+    <div class="col" style="display:grid;gap:16px;align-content:start">
+      <div class="card"><div class="lab" style="color:var(--red)">auth.uid()</div><p style="font-size:21px">O UID de quem fez a request, tirado do token. Sem login, é <code>null</code>.</p></div>
+      <div class="card"><div class="lab" style="color:var(--red)">security definer</div><p style="font-size:21px">Roda com as permissões do dono da função. Assim ela lê <code>profiles</code> sem esbarrar no RLS dele.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--ok)">search_path fixo</div><p style="font-size:21px">Obrigatório com security definer. O Advisor do Supabase avisa se faltar.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- POLICY POR PAPEL -->
+<section class="slide" data-notes="Lê a policy em voz alta: 'pode ver se for gestor, ou se o pedido for do vendedor ligado a você'. Depois volta no simulador se alguém tiver dúvida.">
+  <div class="kick">A policy do BI</div>
+  <h2 style="margin-bottom:20px">Gestor vê tudo. Vendedor vê o seu.</h2>
+<pre class="code" style="font-size:24px"><span class="line"><span class="k">alter table</span> pedidos <span class="k">enable row level security</span>;</span><span class="line"> </span><span class="line"><span class="k">create policy</span> <span class="s">"gestor vê todos, vendedor vê os seus"</span></span><span class="line"><span class="k">on</span> pedidos <span class="k">for select</span></span><span class="line"><span class="k">using</span> (</span><span class="line f">  <span class="fn">papel_atual</span>() = <span class="s">'gestor'</span>          <span class="c">-- Ana: true em toda linha</span></span><span class="line f">  <span class="k">or</span> vendedor_id = <span class="fn">vendedor_atual</span>()  <span class="c">-- Bruno: true só nas dele</span></span><span class="line">);</span></pre>
+  <div class="note gold f" style="margin-top:24px"><code>itens_pedido</code> não tem <code>vendedor_id</code>. A policy dela olha o pedido: <code>exists (select 1 from pedidos p where p.id = pedido_id)</code>, e o RLS de <code>pedidos</code> faz o resto.</div>
+</section>
+
+<!-- POR QUE RLS SE TEM DRF -->
+<section class="slide dark" data-notes="Deixa a turma responder. Resposta: porque a API automática do Supabase existe de qualquer jeito, e a publishable key é pública. O Django conecta como postgres e ignora o RLS: a autorização dele é outra camada, na aula 5.">
+  <div class="kick">Pergunta aberta</div>
+  <h2><span class="qm">?</span>Se o DRF vai fazer todo o acesso, por que RLS?</h2>
+  <div class="g2 f">
+    <div class="card navy" style="background:#ffffff12"><div class="lab" style="color:var(--gold)">Porta 1 · API do Supabase</div><h3>Existe de qualquer jeito</h3><p style="font-size:22px;color:#c9d2dc">Com a publishable key, qualquer um chama <code>/rest/v1/</code>. Quem protege essa porta é o <b>RLS</b>.</p></div>
+    <div class="card navy" style="background:#ffffff12"><div class="lab" style="color:var(--gold)">Porta 2 · DRF</div><h3>Conecta como postgres</h3><p style="font-size:22px;color:#c9d2dc">O Django passa por cima do RLS. Quem protege essa porta é o <b>próprio DRF</b>, filtrando por papel (aula 5).</p></div>
+  </div>
+  <div class="note f" style="margin-top:26px">Duas portas, duas trancas. Uma não substitui a outra.</div>
+</section>
+
+<!-- AUTH MINIMO -->
+<section class="slide" data-notes="Só o necessário pra auth.uid() existir. Login com Google é a aula 5. Pra testar como usuário: SQL Editor, seletor de role no canto, escolhe authenticated e impersona o usuário.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Auth, só o necessário</div>
+  <h2 style="margin-bottom:20px">Dois usuários pra testar</h2>
+  <div class="row" style="gap:36px">
+    <div class="check col" style="flex:.9">
+      <label><input type="checkbox"><span>Authentication → <b>Add user</b>: <code>ana@aurora.test</code></span></label>
+      <label><input type="checkbox"><span>De novo: <code>bruno@aurora.test</code></span></label>
+      <label><input type="checkbox"><span>Copia o UID de cada um</span></label>
+      <label><input type="checkbox"><span>Cria as linhas em <code>profiles</code></span></label>
+      <label><input type="checkbox"><span>SQL Editor → role <b>authenticated</b> → impersona cada um e roda o mesmo select</span></label>
+    </div>
+<pre class="code col" style="font-size:19px"><span class="k">insert into</span> profiles (id, nome, papel, vendedor_id)
+<span class="k">values</span>
+  (<span class="s">'uid-da-ana'</span>, <span class="s">'Ana'</span>, <span class="s">'gestor'</span>, <span class="k">null</span>),
+  (<span class="s">'uid-do-bruno'</span>, <span class="s">'Bruno'</span>, <span class="s">'vendedor'</span>,
+   (<span class="k">select</span> id <span class="k">from</span> vendedores <span class="k">limit</span> <span class="n">1</span>));
+
+<span class="c">-- auth.users é do Supabase: não mexe nela</span>
+<span class="c">-- profiles é nossa e aponta pra ela</span></pre>
+  </div>
+</section>
+
+<!-- CHECKPOINT C -->
+<section class="slide" data-ck="C" data-notes="Se o C2 vier baixo, é sinal de que a ligação profile → vendedor não ficou clara. Volta no slide da policy.">
+  <span class="cp"><span>✓ Checkpoint C</span>RLS</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <p class="lead">Código pra abrir o bloco C na ficha</p>
+      <div class="code-big">RL9X</div>
+      <div class="items">
+        <div><b>C1</b>RLS ligado e nenhuma policy: o que volta?</div>
+        <div><b>C2</b>Qual o erro nesta policy</div>
+      </div>
+    </div>
+    <div class="painel" data-painel="C"></div>
+  </div>
+</section>
+
+<!-- EXERCICIO -->
+<section class="slide" data-b="Exercício" data-notes="Daqui pra frente é tudo no mesmo projeto. O protótipo de hoje é jogado fora na aula 3, quando o Django recria as tabelas por migration: o que fica é o MER e o SQL das policies.">
+  <div class="kick">Exercício · BI da Loja Aurora</div>
+  <h2 style="margin-bottom:18px">Começa o projeto</h2>
+  <div class="row" style="gap:36px">
+    <div class="check" style="flex:1.4">
+      <label><input type="checkbox"><span>Explora a API do CRM e lista <b>5 perguntas de negócio</b> que o BI responde</span></label>
+      <label><input type="checkbox"><span>Fluxograma dos <b>dados</b> e do <b>usuário</b></span></label>
+      <label><input type="checkbox"><span>MER com todas as entidades, <code>crm_id</code>, Profile com papel, cardinalidades e chaves</span></label>
+      <label><input type="checkbox"><span>Projeto <code>bi-aurora</code> no Supabase</span></label>
+      <label><input type="checkbox"><span>Protótipo das tabelas seguindo o MER, com alguns registros copiados da API</span></label>
+      <label><input type="checkbox"><span>RLS ligado em <b>todas</b> as tabelas, policy por papel em <code>pedidos</code> e <code>itens_pedido</code></span></label>
+      <label><input type="checkbox"><span>1 gestor e 1 vendedor: print provando que o vendedor só vê os pedidos dele</span></label>
+    </div>
+    <div class="col" style="display:grid;gap:16px;align-content:start">
+      <div class="tree" style="font-size:19px"><span class="dir">bi-aurora/</span>
+└── <span class="dir">docs/</span>
+    ├── perguntas.md
+    ├── fluxogramas.png
+    ├── mer.png
+    ├── schema.sql
+    ├── policies.sql
+    └── <span class="dir">prints/</span></div>
+      <div class="note gold" style="font-size:20px"><code>profiles</code> também precisa de RLS: cada um lê só o próprio (<code>id = auth.uid()</code>).</div>
+    </div>
+  </div>
+</section>
+
+<!-- EM CASA -->
+<section class="slide" data-b="Fechamento">
+  <div class="kick">Em casa</div>
+  <h2>Pra aprofundar sozinho</h2>
+  <div class="g2" style="gap:24px">
+    <div class="card"><div class="lab" style="color:var(--red)">Modelagem</div><h3>Normalização e modelo estrela</h3><p style="font-size:20px">1FN, 2FN, 3FN e por que BI às vezes desnormaliza de propósito</p><p style="font-size:17px;margin-top:10px"><a href="https://www.postgresql.org/docs/current/ddl.html">postgresql.org/docs/current/ddl.html</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Postgres</div><h3>Tipos de dado</h3><p style="font-size:20px"><code>uuid</code>, <code>numeric</code> pra dinheiro (nunca <code>float</code>), <code>timestamptz</code>, <code>date</code></p><p style="font-size:17px;margin-top:10px"><a href="https://www.postgresql.org/docs/current/datatype.html">postgresql.org/docs/current/datatype.html</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Supabase</div><h3>RLS a fundo</h3><p style="font-size:20px"><code>auth.jwt()</code>, performance com <code>(select auth.uid())</code>, funções security definer</p><p style="font-size:17px;margin-top:10px"><a href="https://supabase.com/docs/guides/database/postgres/row-level-security">supabase.com/docs/.../row-level-security</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Supabase</div><h3>Chaves de API</h3><p style="font-size:20px">Publishable, secret e por que <code>anon</code>/<code>service_role</code> estão saindo</p><p style="font-size:17px;margin-top:10px"><a href="https://supabase.com/docs/guides/api/api-keys">supabase.com/docs/guides/api/api-keys</a></p></div>
+  </div>
+</section>
+
+<!-- FECHAMENTO -->
+<section class="slide dark" data-ck="D">
+  <div class="kick">Pra levar</div>
+  <h2>5 frases da aula</h2>
+  <div style="display:grid;gap:14px">
+    <p class="f">1 · Primeiro a fonte, depois o editor</p>
+    <p class="f">2 · O <code>crm_id</code> liga a nossa cópia à fonte e impede duplicata</p>
+    <p class="f">3 · <code>ItemPedido</code> é o fato; o resto são os "por"</p>
+    <p class="f">4 · Toda tabela em <code>public</code> vira API: <b>RLS ligado sempre</b></p>
+    <p class="f">5 · RLS protege o Supabase, o DRF se protege sozinho. Duas portas, duas trancas</p>
+  </div>
+  <div class="row f" style="margin-top:34px;align-items:center">
+    <div class="note" style="flex:1"><b style="color:var(--gold)">Bloco D na ficha · código FM2P</b><br>O que ficou menos claro hoje?</div>
+    <div style="flex:1;text-align:right"><div class="stat" style="color:#c9d2dc">Próxima aula</div><h3 style="font-size:46px">DRF</h3><p style="font-size:21px;color:#c9d2dc">O Django vira dono do schema e puxa o CRM inteiro</p></div>
+  </div>
+</section>
+
+<div class="foot"><span id="fB"></span><span class="nav"><span id="fN"></span><button id="bP" aria-label="Anterior">‹</button><button id="bN" aria-label="Próximo">›</button><button id="bF" aria-label="Tela cheia">⛶</button></span></div>
+<div class="notes" id="notes"></div>
+<div class="prog" id="prog"></div>
+</div>
+
+<script>
+
+{
+const stage=document.getElementById('stage');
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+const fit=()=>{const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`translate(-50%,-50%) scale(${s})`};
+addEventListener('resize',fit);fit();
+let lastB='';const blk=slides.map(s=>{if(s.dataset.b)lastB=s.dataset.b;return lastB});
+const frags=i=>[...slides[i].querySelectorAll('.f')].sort((a,b)=>(+(a.dataset.o||0))-(+(b.dataset.o||0)));
+const shown=i=>frags(i).filter(e=>e.classList.contains('v')).length;
+const hooks={};
+const runHook=i=>{const h=slides[i].dataset.hook;if(h&&hooks[h])hooks[h](slides[i],shown(i))};
+function typeCmd(el,instant){const t=el.querySelector('.t');if(!t)return;const full=t.dataset.t;clearInterval(el._iv);
+  if(instant){t.textContent=full;el.classList.add('done');return}
+  t.textContent='';el.classList.remove('done');let k=0;
+  el._iv=setInterval(()=>{t.textContent=full.slice(0,++k);if(k>=full.length){clearInterval(el._iv);setTimeout(()=>el.classList.add('done'),180)}},38)}
+function show(el,instant){el.classList.add('v');if(el.classList.contains('cmd'))typeCmd(el,instant)}
+function hide(el){el.classList.remove('v','done');clearInterval(el._iv);const t=el.querySelector&&el.querySelector('.t');if(t)t.textContent=''}
+const notes=document.getElementById('notes');
+function go(i,all){i=Math.max(0,Math.min(slides.length-1,i));
+  slides[cur].classList.remove('on');cur=i;const s=slides[i];s.classList.add('on');
+  frags(i).forEach(e=>all?show(e,true):hide(e));runHook(i);
+  stage.dataset.th=s.classList.contains('dark')?'dark':s.classList.contains('redbg')?'redbg':'';
+  document.getElementById('fB').textContent=(i?'Aula 2 · '+blk[i]:'');
+  document.getElementById('fN').textContent=(i+1)+' / '+slides.length;
+  document.getElementById('prog').style.width=((i+1)/slides.length*100)+'%';
+  notes.innerHTML=s.dataset.notes?'<b>Nota:</b> '+s.dataset.notes:'<b>Nota:</b> sem notas neste slide.';
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+function next(){const fs=frags(cur),n=shown(cur);if(n<fs.length){show(fs[n]);runHook(cur)}else go(cur+1,false)}
+function prev(){const fs=frags(cur),n=shown(cur);if(n>0){hide(fs[n-1]);runHook(cur)}else go(cur-1,true)}
+document.getElementById('bN').onclick=next;document.getElementById('bP').onclick=prev;
+const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+document.getElementById('bF').onclick=fs;
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
+  else if(e.key==='f'||e.key==='F')fs();
+  else if(e.key==='n'||e.key==='N')notes.classList.toggle('on');
+});
+const fromHash=()=>{const n=parseInt(location.hash.slice(1));return isNaN(n)?0:n-1};
+addEventListener('hashchange',()=>{const n=fromHash();if(n!==cur)go(n,false)});
+
+/* poll */
+document.querySelectorAll('.counter').forEach(c=>{const v=c.querySelector('.val');c.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.textContent=Math.max(0,+v.textContent+ +b.dataset.d)})});
+
+/* quiz */
+document.querySelectorAll('.quiz').forEach(q=>q.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(q.classList.contains('done'))return;q.classList.add('done');
+  q.querySelectorAll('button').forEach(x=>{if(x.dataset.k===q.dataset.ok)x.classList.add('right')});
+  if(b.dataset.k!==q.dataset.ok)b.classList.add('wrong')}));
+
+
+/* ===== configuração da aula (troca aqui) ===== */
+const CFG={
+  aula:'aula2',
+  endpoint:'',   // URL /exec do Apps Script (a mesma da ficha). Vazio = painel em modo demonstração
+  ficha:'https://azui09.github.io/aulas-tec-ejem/aula2/ficha/',
+  crmDocs:'#'    // URL do Swagger da API do CRM da Loja Aurora (/api/docs/)
+};
+
+/* ficha: url */
+document.getElementById('fichaUrl').textContent=CFG.ficha.replace(/^https?:\/\//,'');
+document.getElementById('swLink').href=CFG.crmDocs;
+
+/* perguntas x recursos */
+{const tips={0:'Soma dos <b>itens</b> dos pedidos, agrupada pelo mês da <code>data</code>. E só pedido <b>pago</b>: cancelado não é venda.',
+ 1:'Faturamento dividido pelo número de pedidos pagos. Mesmos dados da pergunta anterior.',
+ 2:'Pedidos agrupados pelo <code>vendedor</code>. O nome vem do recurso <code>vendedores</code>.',
+ 3:'Depende: região <b>do cliente</b> ou <b>do vendedor</b>? Os dois caminhos existem. Pergunta pro cliente.',
+ 4:'Itens ligam a <code>produtos</code>, que ligam a <code>categorias</code>. Crescimento = comparar períodos.',
+ 5:'Conta por <code>status</code>: cancelados sobre o total.',
+ 6:'<b style="color:var(--bad)">Não dá.</b> Lucro precisa de custo, e a API não tem custo de produto. Nem toda pergunta do cliente cabe nos dados que ele tem.'};
+const bs=[...document.querySelectorAll('#qList button')],rs=[...document.querySelectorAll('#qRes span')],tip=document.getElementById('qTip');
+bs.forEach((b,i)=>b.onclick=()=>{bs.forEach(x=>x.classList.toggle('on',x===b));const k=b.dataset.r.split(' ').filter(Boolean);
+  rs.forEach(r=>r.classList.toggle('on',k.includes(r.dataset.k)));tip.innerHTML='<p style="font-size:23px">'+tips[i]+'</p>'});}
+
+/* swagger */
+{const t={key:['X-API-Key','Toda request leva a chave no header. Ela vai no <code>.env</code> do back, nunca no código.'],
+ pag:['Paginação','<code>count</code> é o total. <code>next</code> é a próxima página: a extração segue o next até ele vir <code>null</code>.'],
+ id:['id do CRM','Esse é o id <b>na fonte</b>. Na nossa tabela ele vira <code>crm_id</code>; o nosso <code>id</code> é outro.'],
+ fk:['Relacionamento por id','O pedido não traz o cliente inteiro, só o id dele. Isso vira chave estrangeira no nosso banco.'],
+ st:['status','<code>pago</code>, <code>cancelado</code> ou <code>devolvido</code>. Faturamento conta <b>só pago</b>. Guarda essa.'],
+ din:['Dinheiro como texto','Vem como string decimal de propósito. No banco vira <code>numeric</code>, nunca <code>float</code>.'],
+ it:['Itens embutidos','Vêm dentro do pedido, mas viram <b>tabela própria</b>. Um pedido tem N itens.']};
+const tip=document.getElementById('swTip');
+document.querySelectorAll('.json .hot2').forEach(h=>h.onclick=()=>{document.querySelectorAll('.json .hot2').forEach(x=>x.classList.remove('sel'));h.classList.add('sel');
+  const v=t[h.dataset.k];tip.innerHTML=`<h3>${v[0]}</h3><p style="font-size:23px">${v[1]}</p>`});}
+
+/* cardinalidade */
+{const C={'1n':['<span class="c">-- 1 cliente : N pedidos</span>\n<span class="k">create table</span> pedidos (\n  id <span class="fn">uuid</span> <span class="k">primary key</span>,\n  <span class="hl">cliente_id</span> <span class="fn">uuid</span> <span class="k">references</span> clientes(id),\n  ...\n);','<h3>1:N</h3><p style="font-size:23px">A FK fica <b>do lado N</b>. Cada pedido guarda de qual cliente ele é. O cliente não guarda lista de pedidos.</p>'],
+ nn:['<span class="c">-- N pedidos : N produtos</span>\n<span class="k">create table</span> itens_pedido (\n  id <span class="fn">uuid</span> <span class="k">primary key</span>,\n  <span class="hl">pedido_id</span>  <span class="fn">uuid</span> <span class="k">references</span> pedidos(id),\n  <span class="hl">produto_id</span> <span class="fn">uuid</span> <span class="k">references</span> produtos(id),\n  quantidade <span class="fn">int</span>,\n  preco_unitario <span class="fn">numeric</span>(<span class="n">12</span>,<span class="n">2</span>)\n);','<h3>N:N vira tabela no meio</h3><p style="font-size:23px">Um pedido tem vários produtos, um produto aparece em vários pedidos. A tabela do meio tem <b>duas FKs</b> e ainda guarda o que é da relação: quantidade e preço daquele dia.</p>'],
+ '11':['<span class="c">-- 1 vendedor : 0..1 profile</span>\n<span class="k">create table</span> profiles (\n  id <span class="fn">uuid</span> <span class="k">primary key</span>,\n  papel <span class="fn">text</span>,\n  <span class="hl">vendedor_id</span> <span class="fn">uuid</span> <span class="k">null</span>\n    <span class="k">references</span> vendedores(id)\n);','<h3>1:1 opcional</h3><p style="font-size:23px">Nem todo profile é vendedor (o gestor não é), e nem todo vendedor tem login. A FK aceita <code>null</code>.</p>']};
+const seg=[...document.querySelectorAll('#cardSeg button')];
+const set=m=>{seg.forEach(b=>b.classList.toggle('on',b.dataset.m===m));document.getElementById('cardCode').innerHTML=C[m][0];document.getElementById('cardTip').innerHTML=C[m][1]};
+seg.forEach(b=>b.onclick=()=>set(b.dataset.m));set('1n');}
+
+/* MER: contador */
+hooks.mer=(s,n)=>{const names=['','Regiao','Vendedor','Categoria','Produto','Cliente','Pedido','ItemPedido','Profile'];
+  document.getElementById('merCount').textContent=n?`${n} de 8 · última: ${names[n]}`:'aperta → pra montar com a turma'};
+
+/* crm_id */
+{const crm=[{c:'CLI-0001',n:'Marina Souza',e:'marina@mail.com'},{c:'CLI-0002',n:'Joao Lima',e:'joao@mail.com'},{c:'CLI-0003',n:'Paula Reis',e:null}];
+let mode='sem',rows=[],seq=0,run=0;const body=document.getElementById('syncBody'),log=document.getElementById('syncLog'),st=document.getElementById('syncStat');
+const L=(t,c)=>{const d=document.createElement('div');d.className=c||'r';d.textContent=t;log.appendChild(d);while(log.children.length>12)log.firstChild.remove()};
+const paint=(fresh=[],upd=[])=>{const seen={};body.innerHTML=rows.map(r=>{const dup=seen[r.c];seen[r.c]=1;
+  const cls=dup?'dup':(upd.includes(r)?'upd':(fresh.includes(r)?'new':''));
+  return `<tr class="${cls}"><td>${r.id}</td><td>${mode==='com'?r.c:'<span style="color:#b5bcc5">—</span>'}</td><td>${r.n}</td><td>${r.e??'<span style="color:#b5bcc5">null</span>'}</td></tr>`}).join('');
+  const d=rows.length-new Set(rows.map(r=>r.c)).size;st.innerHTML=`${rows.length} linhas no BI · ${crm.length} clientes no CRM`+(d?` · <b style="color:var(--bad)">${d} duplicadas</b>`:'')};
+const set=m=>{mode=m;rows=[];seq=0;run=0;log.innerHTML='<div class="r">// aperta sincronizar</div>';document.querySelectorAll('#syncSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));paint()};
+document.querySelectorAll('#syncSeg button').forEach(b=>b.onclick=()=>set(b.dataset.m));
+document.getElementById('syncRun').onclick=()=>{run++;let ins=0,up=0;const fresh=[],upd=[];
+  crm.forEach(x=>{if(mode==='com'){const ex=rows.find(r=>r.c===x.c);if(ex){if(ex.e!==x.e||ex.n!==x.n){ex.e=x.e;ex.n=x.n;up++;upd.push(ex)}}else{const r={id:++seq,...x};rows.push(r);fresh.push(r);ins++}}
+   else{const r={id:++seq,...x};rows.push(r);fresh.push(r);ins++}});
+  L(`sync #${run}: ${ins} inseridos, ${up} atualizados`,ins&&run>1&&mode==='sem'?'x':'e');paint(fresh,upd)};
+document.getElementById('syncMud').onclick=()=>{crm[1].e=crm[1].e==='joao@mail.com'?'joao.lima@aurora.com':'joao@mail.com';L(`CRM: e-mail de ${crm[1].c} mudou pra ${crm[1].e}`,'r')};
+document.getElementById('syncReset').onclick=()=>{crm[1].e='joao@mail.com';set(mode)};
+set('sem');}
+
+/* estrela */
+{const tips={pedido:'A <b>data</b> e o <b>status</b> moram no pedido. "Por mês" é agrupar pela data dele.',
+ 'pedido vendedor':'Item → pedido → vendedor. Dois saltos, nenhum dado novo.',
+ 'produto categoria':'Item → produto → categoria.',
+ produto:'Item → produto. Soma a quantidade ou o subtotal.',
+ 'pedido cliente rcli':'Aqui tem escolha: região do <b>cliente</b> (onde comprou) ou do <b>vendedor</b> (quem vendeu)? Os dois caminhos existem. <b>Quem decide é o cliente</b>, no kickoff.'};
+const nd=[...document.querySelectorAll('#star .nd[data-k]')],ln=[...document.querySelectorAll('#star line')],bs=[...document.querySelectorAll('#starQ button')];
+bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.classList.toggle('on',x===b));const k=b.dataset.k.split(' ');
+  nd.forEach(n=>n.classList.toggle('on',k.includes(n.dataset.k)));ln.forEach(l=>l.classList.toggle('on',k.includes(l.dataset.k)));
+  if(b.dataset.k.includes('rcli')){setTimeout(()=>{['vendedor','rven'].forEach(x=>{document.querySelector(`#star .nd[data-k="${x}"]`).classList.add('on');document.querySelector(`#star line[data-k="${x}"]`).classList.add('on')})},900)}
+  document.getElementById('starTip').innerHTML=tips[b.dataset.k]});}
+
+/* tour do supabase */
+{const t={table:['Table Editor','Planilha em cima das tabelas. Hoje a gente cria o protótipo por aqui ou pelo SQL Editor. A partir da aula 3 quem cria é o Django, e aqui vira só pra olhar.'],
+ sql:['SQL Editor','Roda SQL direto no Postgres. É onde ficam as policies, as funções e o teste "como se fosse o usuário X" (seletor de role).'],
+ db:['Database','Tabelas, funções, extensões, índices e <b>Policies</b>. Dá pra ver e editar o RLS de cada tabela por aqui também.'],
+ auth:['Authentication','Os usuários (<code>auth.users</code>). Hoje: criar 2 na mão. Aula 5: login com Google.'],
+ storage:['Storage','Arquivos em buckets, com RLS também. Aula 5: relatórios exportados.'],
+ adv:['Advisors','O Supabase lendo o seu banco e apontando problema. O Security Advisor reclama de <b>tabela sem RLS</b> e de função sem <code>search_path</code>. É o print de entrega da aula 5.'],
+ set:['Project Settings','URL do projeto e chaves de API. A connection string pro Django fica no botão <b>Connect</b>, no topo.']};
+const bs=[...document.querySelectorAll('#sbMenu button')],tip=document.getElementById('sbTip');
+const set=k=>{bs.forEach(b=>b.classList.toggle('on',b.dataset.k===k));tip.innerHTML=`<h3 style="font-size:40px">${t[k][0]}</h3><p style="font-size:25px;margin-top:10px">${t[k][1]}</p>`};
+bs.forEach(b=>b.onclick=()=>set(b.dataset.k));set('table');}
+
+/* simulador RLS */
+{const V={v1:'Bruno',v2:'Carla',v3:'Diego'};
+const P=[['PED-48213','v1','2025-11-28','pago',1289.90],['PED-48214','v2','2025-11-28','pago',459.00],['PED-48220','v3','2025-11-29','cancelado',89.90],['PED-48231','v1','2025-11-29','pago',2310.50],['PED-48240','v2','2025-11-30','devolvido',129.00],['PED-48252','v3','2025-11-30','pago',780.00],['PED-48266','v1','2025-12-01','pago',345.70]];
+const U={anon:{uid:null,papel:null,vend:null,tok:'(sem login: só a publishable key)'},ana:{uid:'7f3a…',papel:'gestor',vend:null,tok:'Bearer eyJ… (Ana)'},bruno:{uid:'c91e…',papel:'vendedor',vend:'v1',tok:'Bearer eyJ… (Bruno)'}};
+const S={on:'off',pol:'none',who:'anon'};const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const draw=()=>{['rlsOn','rlsPol','rlsWho'].forEach((id,i)=>{const k=['on','pol','who'][i];document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]))});
+  document.querySelectorAll('#rlsPol button').forEach(b=>b.style.opacity=S.on==='off'?.4:1);
+  const u=U[S.who];let rows;
+  if(S.on==='off')rows=P;else if(S.pol==='none')rows=[];else rows=P.filter(p=>u.papel==='gestor'||(u.vend&&p[1]===u.vend));
+  document.getElementById('rlsCurl').textContent=`curl ".../rest/v1/pedidos?select=*" \\\n  -H "apikey: sb_publishable_..."`+(u.uid?` \\\n  -H "Authorization: ${u.tok}"`:'');
+  document.getElementById('rlsBody').innerHTML=rows.length?rows.map(p=>`<tr><td>${p[0]}</td><td>${V[p[1]]}</td><td>${p[2]}</td><td>${p[3]}</td><td style="text-align:right">${brl(p[4])}</td></tr>`).join(''):'<tr><td colspan="5" class="vazio">[ ]  · 200 OK, zero linhas</td></tr>';
+  const fat=rows.filter(p=>p[3]==='pago').reduce((a,p)=>a+p[4],0),ver=document.getElementById('rlsVer');
+  if(S.on==='off'){ver.className='verdict bad';ver.innerHTML=`Vazamento: ${S.who==='anon'?'qualquer visitante':'qualquer um'} vê o faturamento inteiro (${brl(fat)}).`}
+  else if(S.pol==='none'){ver.className='verdict neu';ver.innerHTML='RLS sem policy nega tudo. Sem erro: só volta vazio.'}
+  else if(!u.uid){ver.className='verdict ok';ver.innerHTML='Sem login, <code>auth.uid()</code> é null: nenhuma linha passa.'}
+  else if(u.papel==='gestor'){ver.className='verdict ok';ver.innerHTML=`Gestor: <code>papel_atual() = 'gestor'</code> é verdade em toda linha. Faturamento ${brl(fat)}.`}
+  else{ver.className='verdict ok';ver.innerHTML=`Vendedor: só as linhas com <code>vendedor_id = vendedor_atual()</code>. Faturamento dele ${brl(fat)}.`}};
+[['rlsOn','on'],['rlsPol','pol'],['rlsWho','who']].forEach(([id,k])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{if(k==='pol'&&S.on==='off')return;S[k]=b.dataset.v;draw()}));
+draw();}
+
+/* painel ao vivo dos checkpoints */
+const PAINEL={key:null,iv:null};
+try{PAINEL.key=localStorage.getItem('ejem-painel-chave')}catch(e){}
+const ITENS={A:[['A1','Cardinalidade e FK'],['A2','crm_id'],['A3','Tabela fato']],B:[['B1','Secret key (aberta)']],C:[['C1','RLS sem policy'],['C2','Erro na policy']]};
+function pinta(el,b,j){const it=ITENS[b];
+  const bars=it.map(([k,nome])=>{const v=(j.itens||{})[k]||{n:0,pct:0},p=Math.round((v.pct||0)*100),cl=p>=70?'':p>=40?'mid':'low';
+    return `<div class="bar ${v.n?cl:''}"><div class="l"><span>${k} · ${nome}</span><span>${v.n?p+'%':'–'}</span></div><div class="t"><i style="width:${v.n?p:0}%"></i></div></div>`}).join('');
+  el.innerHTML=`<div class="tp"><h3>Ao vivo · bloco ${b}</h3><div style="text-align:right"><div class="n">${j.enviaram||0}</div><div class="stat">enviaram</div></div></div>${bars}<div class="msg">${j.msg||('atualizado às '+new Date().toLocaleTimeString('pt-BR').slice(0,5))}</div>`}
+function consulta(el){const b=el.dataset.painel;
+  if(!CFG.endpoint){const fake={enviaram:12,itens:{}};ITENS[b].forEach(([k],i)=>fake.itens[k]={n:12,pct:[.83,.58,.92,.5,.75][i%5]});fake.msg='modo demonstração: configure o endpoint no topo do script';pinta(el,b,fake);return}
+  fetch(`${CFG.endpoint}?acao=agregados&aula=${CFG.aula}&bloco=${b}&chave=${encodeURIComponent(PAINEL.key||'')}&t=${Date.now()}`).then(r=>r.json()).then(j=>{
+    if(!j.ok){if(j.erro==='chave'){PAINEL.key=null;try{localStorage.removeItem('ejem-painel-chave')}catch(e){}abre(el,'Chave recusada.')}else pinta(el,b,{enviaram:0,msg:'erro: '+j.erro});return}
+    pinta(el,b,j)}).catch(()=>pinta(el,b,{enviaram:0,msg:'sem contato com o servidor'}))}
+function abre(el,msg){el.innerHTML=`<div class="tp"><h3>Painel ao vivo</h3></div><p style="font-size:21px;color:var(--mut);margin:20px 0">${msg||'Mostra quantos enviaram e a taxa de acerto por item.'}</p><button class="btn">abrir painel</button>`;
+  el.querySelector('button').onclick=()=>{if(CFG.endpoint&&!PAINEL.key){const k=prompt('Chave do professor (PROF_KEY do Apps Script)');if(!k)return;PAINEL.key=k.trim();try{localStorage.setItem('ejem-painel-chave',PAINEL.key)}catch(e){}}
+    el.dataset.vivo='1';consulta(el);clearInterval(PAINEL.iv);PAINEL.iv=setInterval(()=>{if(el.closest('.slide').classList.contains('on'))consulta(el)},8000)}}
+document.querySelectorAll('.painel').forEach(el=>abre(el));
+
+go(fromHash(),false);
+}
+</script>
+</body>
+</html>
