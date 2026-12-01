@@ -263,7 +263,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;bord
 .curl{background:var(--term);color:#dfe6ee;border-radius:14px;padding:14px 20px;font:16px/1.5 "JetBrains Mono",monospace;white-space:pre;margin-bottom:14px}
 /* checkpoint da ficha */
 .ckp{display:grid;grid-template-columns:1fr 560px;gap:40px;align-items:start}
-.code-big{font:700 110px "JetBrains Mono",monospace;letter-spacing:.12em;color:var(--red);line-height:1;margin:6px 0 10px}
+.code-big{font:700 56px "JetBrains Mono",monospace;letter-spacing:.12em;color:var(--red);line-height:1;margin:4px 0 22px}
+.ckp h3.lib{font-size:44px;margin:8px 0 6px}
 .items{display:grid;gap:10px}
 .items div{background:#fff;border-radius:12px;padding:12px 18px;font:500 21px Inter;display:flex;gap:14px;align-items:center}
 .items div b{font:700 18px "JetBrains Mono",monospace;color:var(--red);flex:none}
@@ -338,7 +339,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;bord
       <div class="url-big" id="fichaUrl" style="font-size:40px;background:#fff;border-radius:16px;padding:24px 30px;box-shadow:0 10px 30px #0f1b2a12"></div>
       <div style="display:grid;gap:16px;margin-top:30px">
         <div class="row" style="gap:16px;align-items:center"><span class="badge n">1</span><p>Digita seu <b>nome</b>. Na primeira vez sai um <b>código</b>: anota, ele vale pra trilha toda</p></div>
-        <div class="row" style="gap:16px;align-items:center"><span class="badge n">2</span><p>Cada bloco abre com um <b>código que aparece no slide</b> de checkpoint</p></div>
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">2</span><p>Cada bloco <b>abre sozinho</b> quando eu libero no checkpoint. Não abriu? Tem um código no slide</p></div>
         <div class="row" style="gap:16px;align-items:center"><span class="badge n">3</span><p><b>Enviar</b> grava e já mostra a correção. Pode reenviar: vale o último</p></div>
       </div>
       <div class="note gold" style="margin-top:26px;font-size:22px">A resposta aberta é lida por uma IA, que aponta o que faltou. Quem avalia de verdade sou eu.</div>
@@ -647,12 +648,13 @@ table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;bord
   <span class="cp"><span>✓ Checkpoint A</span>Fonte e MER</span>
   <div class="ckp" style="margin-top:18px">
     <div>
-      <p class="lead">Código pra abrir o bloco A na ficha</p>
+      <h3 class="lib">Bloco A na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
       <div class="code-big">AU7K</div>
       <div class="items">
-        <div><b>A1</b>Cardinalidade e chave estrangeira de Pedido e ItemPedido</div>
+        <div><b>A1</b>Que relação existe entre Pedido e ItemPedido, e onde fica a chave estrangeira</div>
         <div><b>A2</b>Pra que serve o <code>crm_id</code></div>
-        <div><b>A3</b>Qual tabela é o fato</div>
+        <div><b>A3</b>Qual é a tabela fato do BI</div>
       </div>
     </div>
     <div class="painel" data-painel="A"></div>
@@ -725,7 +727,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;bord
   <span class="cp"><span>✓ Checkpoint B</span>Supabase</span>
   <div class="ckp" style="margin-top:18px">
     <div>
-      <p class="lead">Código pra abrir o bloco B na ficha</p>
+      <h3 class="lib">Bloco B na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
       <div class="code-big">SB4Q</div>
       <div class="items"><div><b>B1</b>Em 2 ou 3 frases: por que a secret key nunca pode ir pro front?</div></div>
       <p class="stat" style="margin-top:16px">Resposta aberta, lida pela IA quando você envia.</p>
@@ -854,11 +857,12 @@ table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;bord
   <span class="cp"><span>✓ Checkpoint C</span>RLS</span>
   <div class="ckp" style="margin-top:18px">
     <div>
-      <p class="lead">Código pra abrir o bloco C na ficha</p>
+      <h3 class="lib">Bloco C na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
       <div class="code-big">RL9X</div>
       <div class="items">
-        <div><b>C1</b>RLS ligado e nenhuma policy: o que volta?</div>
-        <div><b>C2</b>Qual o erro nesta policy</div>
+        <div><b>C1</b>RLS ligado e nenhuma policy: o que o site recebe?</div>
+        <div><b>C2</b>Por que esta policy de vendedor não funciona</div>
       </div>
     </div>
     <div class="painel" data-painel="C"></div>
@@ -917,7 +921,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;bord
     <p class="f">5 · RLS protege o Supabase, o DRF se protege sozinho. Duas portas, duas trancas</p>
   </div>
   <div class="row f" style="margin-top:34px;align-items:center">
-    <div class="note" style="flex:1"><b style="color:var(--gold)">Bloco D na ficha · código FM2P</b><br>O que ficou menos claro hoje?</div>
+    <div class="note" style="flex:1"><b style="color:var(--gold)">Bloco D na ficha</b> · não abriu? código FM2P<br>O que ficou menos claro hoje?<div style="margin-top:12px"><button class="btn gold" data-libera="D">liberar bloco D</button> <span class="stat" id="libD" style="color:#c9d2dc;margin-left:10px"></span></div></div>
     <div style="flex:1;text-align:right"><div class="stat" style="color:#c9d2dc">Próxima aula</div><h3 style="font-size:46px">DRF</h3><p style="font-size:21px;color:#c9d2dc">O Django vira dono do schema e puxa o CRM inteiro</p></div>
   </div>
 </section>
@@ -1100,16 +1104,28 @@ const ITENS={A:[['A1','Cardinalidade e FK'],['A2','crm_id'],['A3','Tabela fato']
 function pinta(el,b,j){const it=ITENS[b];
   const bars=it.map(([k,nome])=>{const v=(j.itens||{})[k]||{n:0,pct:0},p=Math.round((v.pct||0)*100),cl=p>=70?'':p>=40?'mid':'low';
     return `<div class="bar ${v.n?cl:''}"><div class="l"><span>${k} · ${nome}</span><span>${v.n?p+'%':'–'}</span></div><div class="t"><i style="width:${v.n?p:0}%"></i></div></div>`}).join('');
-  el.innerHTML=`<div class="tp"><h3>Ao vivo · bloco ${b}</h3><div style="text-align:right"><div class="n">${j.enviaram||0}</div><div class="stat">enviaram</div></div></div>${bars}<div class="msg">${j.msg||('atualizado às '+new Date().toLocaleTimeString('pt-BR').slice(0,5))}</div>`}
+  el.innerHTML=`<div class="tp"><h3>Ao vivo · bloco ${b}</h3><div style="text-align:right"><div class="n">${j.enviaram||0}</div><div class="stat">enviaram</div></div></div>${bars}<div class="msg">${j.msg||('bloco liberado pra turma · atualizado às '+new Date().toLocaleTimeString('pt-BR').slice(0,5))}</div>`}
 function consulta(el){const b=el.dataset.painel;
   if(!CFG.endpoint){const fake={enviaram:12,itens:{}};ITENS[b].forEach(([k],i)=>fake.itens[k]={n:12,pct:[.83,.58,.92,.5,.75][i%5]});fake.msg='modo demonstração: configure o endpoint no topo do script';pinta(el,b,fake);return}
   fetch(`${CFG.endpoint}?acao=agregados&aula=${CFG.aula}&bloco=${b}&chave=${encodeURIComponent(PAINEL.key||'')}&t=${Date.now()}`).then(r=>r.json()).then(j=>{
     if(!j.ok){if(j.erro==='chave'){PAINEL.key=null;try{localStorage.removeItem('ejem-painel-chave')}catch(e){}abre(el,'Chave recusada.')}else pinta(el,b,{enviaram:0,msg:'erro: '+j.erro});return}
     pinta(el,b,j)}).catch(()=>pinta(el,b,{enviaram:0,msg:'sem contato com o servidor'}))}
-function abre(el,msg){el.innerHTML=`<div class="tp"><h3>Painel ao vivo</h3></div><p style="font-size:21px;color:var(--mut);margin:20px 0">${msg||'Mostra quantos enviaram e a taxa de acerto por item.'}</p><button class="btn">abrir painel</button>`;
-  el.querySelector('button').onclick=()=>{if(CFG.endpoint&&!PAINEL.key){const k=prompt('Chave do professor (PROF_KEY do Apps Script)');if(!k)return;PAINEL.key=k.trim();try{localStorage.setItem('ejem-painel-chave',PAINEL.key)}catch(e){}}
-    el.dataset.vivo='1';consulta(el);clearInterval(PAINEL.iv);PAINEL.iv=setInterval(()=>{if(el.closest('.slide').classList.contains('on'))consulta(el)},8000)}}
+function pedeChave(){if(!CFG.endpoint)return true;if(PAINEL.key)return true;const k=prompt('Chave do professor (PROF_KEY do Apps Script)');if(!k)return false;PAINEL.key=k.trim();try{localStorage.setItem('ejem-painel-chave',PAINEL.key)}catch(e){}return true}
+function libera(b){
+  if(!CFG.endpoint)return Promise.resolve({ok:true,demo:true});
+  return fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'liberar',aula:CFG.aula,bloco:b,chave:PAINEL.key||''})}).then(r=>r.json()).then(j=>{
+    if(!j.ok&&j.erro==='chave'){PAINEL.key=null;try{localStorage.removeItem('ejem-painel-chave')}catch(e){}}
+    return j}).catch(()=>({ok:false,erro:'sem contato com o servidor'}))}
+function abre(el,msg){const b=el.dataset.painel;
+  el.innerHTML=`<div class="tp"><h3>Painel ao vivo</h3></div><p style="font-size:21px;color:var(--mut);margin:20px 0">${msg||'Libera o bloco '+b+' na ficha de todo mundo e mostra quantos enviaram e a taxa de acerto por item.'}</p><button class="btn red">liberar bloco ${b} e abrir painel</button>`;
+  el.querySelector('button').onclick=()=>{if(!pedeChave())return;const bt=el.querySelector('button');bt.textContent='liberando...';
+    libera(b).then(j=>{
+      if(!j.ok){abre(el,j.erro==='chave'?'Chave recusada. Tenta de novo.':'Não consegui liberar ('+j.erro+'). Passa o código do slide pra turma.');return}
+      el.dataset.vivo='1';el.dataset.lib=j.demo?'demo':'1';consulta(el);clearInterval(PAINEL.iv);
+      PAINEL.iv=setInterval(()=>{if(el.closest('.slide').classList.contains('on'))consulta(el)},8000)})}}
 document.querySelectorAll('.painel').forEach(el=>abre(el));
+document.querySelectorAll('[data-libera]').forEach(bt=>bt.onclick=()=>{if(!pedeChave())return;const b=bt.dataset.libera,st=document.getElementById('lib'+b);st.textContent='liberando...';
+  libera(b).then(j=>{st.textContent=j.ok?(j.demo?'modo demonstração':'liberado pra turma'):(j.erro==='chave'?'chave recusada':'falhou: passa o código')})});
 
 go(fromHash(),false);
 }
