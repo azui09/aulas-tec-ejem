@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Ficha · Aula 2: Supabase + MER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0F1B2A;--red:#A91B2E;--gold:#C49A4A;--bg:#F1F1F1;--ink:#0F1B2A;--mut:#5B6573;--pink:#F8E5E8;--ok:#1F8A5B;--okbg:#E2F3EA;--bad:#B3261E;--badbg:#FBE9E7;--line:#dde1e6;--term:#0B1320}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
+.wrap{max-width:780px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+header svg{width:40px;flex:none}
+header h1{font:700 24px/1.1 Oswald,Impact,sans-serif;text-transform:uppercase;margin:0}
+header p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:13px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--mut)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip b{font-family:"JetBrains Mono",monospace}
+.card{background:#fff;border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 0 #0000000d,0 6px 20px #0f1b2a10}
+.card h2{font:700 20px Oswald,Impact,sans-serif;text-transform:uppercase;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.card h2 .lt{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--red);color:#fff;font:700 16px Inter}
+.card.lock h2 .lt{background:#b5bcc5}
+.sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+label.f{display:block;font-weight:600;font-size:13px;margin:10px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--navy)}
+input.cod{font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.12em}
+textarea{min-height:110px;resize:vertical}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.row>div{flex:1;min-width:160px}
+button.b{all:unset;cursor:pointer;background:var(--navy);color:#fff;font:600 15px Inter;padding:11px 18px;border-radius:10px;text-align:center}
+button.b:hover{background:var(--red)}
+button.b:disabled{opacity:.5;cursor:wait}
+button.b.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy);padding:9px 16px}
+button.b:focus-visible,.op:focus-visible,.pk:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.fb{margin-top:10px;font-size:14px;border-radius:10px;padding:0}
+.fb.info,.fb.erro,.fb.ok{padding:10px 14px}
+.fb.info{background:#e9edf2}.fb.erro{background:var(--badbg);color:var(--bad)}.fb.ok{background:var(--okbg);color:var(--ok)}
+.item{border-top:1px solid #eef0f3;padding:16px 0 4px}
+.item:first-of-type{border-top:0}
+.item .n{font:700 13px "JetBrains Mono",monospace;color:var(--red)}
+.item .q{font-weight:600;margin:2px 0 10px}
+.op{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font:inherit;color:inherit}
+.op b{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:6px;background:#e9edf2;font-size:13px}
+.op.sel{border-color:var(--navy);background:#f3f5f8}.op.sel b{background:var(--navy);color:#fff}
+.op.right{border-color:var(--ok);background:var(--okbg)}.op.right b{background:var(--ok);color:#fff}
+.op.wrong{border-color:var(--bad);background:var(--badbg)}.op.wrong b{background:var(--bad);color:#fff}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pk{font:600 15px "JetBrains Mono",monospace;background:#fff;border:2px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;color:inherit}
+.pk.sel{background:var(--navy);border-color:var(--navy);color:#fff}
+.pk.right{background:var(--ok);border-color:var(--ok);color:#fff}.pk.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+pre{background:var(--term);color:#dfe6ee;border-radius:10px;padding:12px 14px;font:13.5px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0 0 10px}
+pre .k{color:#ff7b72}.pre .s{color:#e5c07b}pre .s{color:#e5c07b}pre .fn{color:#79b8ff}
+code{font-family:"JetBrains Mono",monospace;background:#eef0f3;padding:0 5px;border-radius:4px;font-size:.92em}
+.res{font-size:14px;border-radius:10px;padding:10px 12px;margin:6px 0 8px;display:none}
+.res.on{display:block}
+.res.ok{background:var(--okbg);color:#145c3c}.res.no{background:var(--badbg);color:#7d1b15}.res.neu{background:#e9edf2;color:var(--navy)}
+.res ul{margin:6px 0 0;padding-left:18px}
+.res li.ok{color:var(--ok)}.res li.no{color:var(--bad)}
+.cont{font-size:12px;color:var(--mut);text-align:right;margin-top:-4px}
+.comp{font-size:13px;color:var(--mut);margin-top:8px}
+.comp span{font-family:"JetBrains Mono",monospace;color:var(--ink)}
+.peq{font-size:12px;color:var(--mut)}
+footer{font-size:12px;color:var(--mut);margin-top:24px;line-height:1.6}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <svg viewBox="0 0 200 220" aria-hidden="true"><g fill="#A91B2E"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+  <div><h1>Aula 2 · Supabase + MER</h1><p>Ficha da aula · Trilha de aprofundamento · Tecnologia EJEM</p></div>
+</header>
+<div class="bar"><span class="chip" id="quem">sem identificação</span><span class="chip" id="rede">nada enviado ainda</span></div>
+
+<section class="card" id="acesso">
+  <h2>Acesso</h2>
+  <p class="sub">Digita seu nome. Na primeira vez sai um código: <b>anota</b>, ele vale pra trilha toda e é pedido se você entrar de outro aparelho.</p>
+  <div class="row">
+    <div><label class="f" for="nome">Nome e sobrenome</label><input type="text" id="nome" autocomplete="name" placeholder="Ex: Marina Souza"></div>
+    <div style="max-width:200px"><label class="f" for="cod">Código (se já tem)</label><input type="text" id="cod" class="cod" maxlength="9" placeholder="XX-0000"></div>
+    <button class="b" id="entrar">Entrar</button>
+  </div>
+  <div class="fb" id="fbAcesso"></div>
+</section>
+
+<div id="blocos"></div>
+
+<section class="card hide" id="sair"><button class="b ghost" id="trocar">Trocar de pessoa neste aparelho</button></section>
+
+<footer>
+  O progresso fica salvo neste navegador e vale o último envio de cada bloco.<br><br>
+  Estrutura e artefatos interativos construídos com apoio do modelo Claude Opus 5.5 (Anthropic).
+  Verificações automáticas das respostas abertas feitas por modelos de linguagem Google Gemini. A avaliação é do instrutor.
+  Revisão: Enzo Grutila e Mariana Sangean.
+</footer>
+</div>
+
+<script>
+/* ===== configuração (troca aqui) ===== */
+var CONFIG={
+  endpoint:"https://script.google.com/macros/s/AKfycbwc3o0lRO_Glexfna6U36x2VRF3WmcMB_JYzWZpqGI7RHtxdv7gBXicH8mZcTKb-mS5/exec",            /* URL /exec do Apps Script. Vazio = modo demonstração (nada é gravado) */
+  aula:"aula2",
+  ls:"ejem-ficha-aula2-v1"
+};
+
+/* ===== conteúdo da ficha (o gabarito fica no Apps Script) ===== */
+var BLOCOS=[
+ {id:"A",titulo:"Fonte e MER",h:2088682861,itens:[
+  {id:"A1",tipo:"mc",q:"Um pedido tem vários itens e cada item pertence a um único pedido. Qual a cardinalidade entre Pedido e ItemPedido, e onde fica a chave estrangeira?",
+   ops:{a:"1:N, com <code>pedido_id</code> em ItemPedido",b:"1:N, com uma lista <code>itens</code> em Pedido",c:"N:N, precisa de uma tabela intermediária entre os dois",d:"1:1, a FK pode ficar em qualquer um dos lados"}},
+  {id:"A2",tipo:"mc",q:"Pra que serve o <code>crm_id</code> em cada tabela do BI?",
+   ops:{a:"Substitui o nosso <code>id</code> como chave primária",b:"Liga a linha da nossa cópia à linha de origem no CRM, pra atualizar sem duplicar",c:"Guarda o UID de quem cadastrou o registro",d:"É exigido pelo Supabase pra ativar o RLS na tabela"}},
+  {id:"A3",tipo:"pick",q:"Toca na tabela que é o <b>fato</b> do BI.",
+   ops:["Pedido","ItemPedido","Produto","Cliente","Vendedor","Regiao"]}
+ ]},
+ {id:"B",titulo:"Supabase",h:2089450257,itens:[
+  {id:"B1",tipo:"aberta",min:60,q:"Em 2 ou 3 frases: por que a <b>secret key</b> (antiga <code>service_role</code>) nunca pode ir pro front?"}
+ ]},
+ {id:"C",titulo:"RLS",h:2089353306,itens:[
+  {id:"C1",tipo:"mc",q:"A tabela <code>pedidos</code> está com RLS <b>ligado</b> e <b>nenhuma policy</b>. Um front faz <code>select *</code> com a publishable key. O que volta?",
+   ops:{a:"Todos os pedidos, porque a chave é do próprio projeto",b:"Uma lista vazia, sem erro",c:"Erro 500 no servidor",d:"Só os pedidos do usuário logado"}},
+  {id:"C2",tipo:"mc",q:"Qual o erro nesta policy?",
+   pre:'<span class="k">create policy</span> <span class="s">"vendedor vê os seus"</span>\n<span class="k">on</span> pedidos <span class="k">for select</span>\n<span class="k">using</span> ( vendedor_id = <span class="fn">auth.uid</span>() );',
+   ops:{a:"Compara o id do vendedor (que veio do CRM) com o UID do usuário do Auth: são coisas diferentes, tem que passar pelo profile",b:"Falta <code>WITH CHECK</code>, que é obrigatório em policy de SELECT",c:"<code>auth.uid()</code> só funciona em policy de INSERT",d:"Policy de SELECT precisa ser <code>security definer</code>"}}
+ ]},
+ {id:"D",titulo:"Fechamento",h:2088645420,itens:[
+  {id:"D1",tipo:"livre",q:"O que ficou menos claro hoje? (não vale nota, é pra próxima aula)"}
+ ]}
+];
+
+/* ===== estado ===== */
+var $=function(id){return document.getElementById(id)};
+var S={nome:"",codigo:"",abertos:{},resp:{},envios:{}};
+try{var s0=JSON.parse(localStorage.getItem(CONFIG.ls)||"null");if(s0)S=Object.assign(S,s0)}catch(e){}
+function salvar(){try{localStorage.setItem(CONFIG.ls,JSON.stringify(S))}catch(e){}}
+function h(s){var x=5381;s=String(s).toUpperCase().trim();for(var i=0;i<s.length;i++)x=((Math.imul(x,33))^s.charCodeAt(i))>>>0;return x}
+function fb(el,tipo,html){el.className="fb"+(tipo?" "+tipo:"");el.innerHTML=html||""}
+function agora(){return new Date().toLocaleTimeString("pt-BR").slice(0,5)}
+function online(){return CONFIG.endpoint&&CONFIG.endpoint.indexOf("http")===0}
+function post(corpo){return fetch(CONFIG.endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(corpo)}).then(function(r){return r.json()})}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* ===== acesso ===== */
+function mostraQuem(){
+  var q=$("quem");
+  if(S.codigo){q.className="chip on";q.innerHTML=esc(S.nome)+" · <b>"+esc(S.codigo)+"</b>";$("acesso").classList.add("hide");$("sair").classList.remove("hide")}
+  else{q.className="chip";q.textContent="sem identificação";$("acesso").classList.remove("hide");$("sair").classList.add("hide")}
+  desenhaBlocos();
+}
+$("entrar").onclick=function(){
+  var nome=$("nome").value.trim().replace(/\s+/g," "),cod=$("cod").value.trim().toUpperCase(),box=$("fbAcesso");
+  if(nome.split(" ").length<2){fb(box,"erro","Coloca nome e sobrenome.");return}
+  if(!online()){S.nome=nome;S.codigo=cod||("DM-"+String(h(nome)%10000).padStart(4,"0"));salvar();fb(box,"","");mostraQuem();
+    fb($("fbAcesso"),"info","Modo demonstração: nada é gravado.");return}
+  $("entrar").disabled=true;fb(box,"info",cod?"Conferindo o código...":"Gerando o seu código...");
+  post({acao:"codigo",nome:nome,codigo:cod}).then(function(j){
+    $("entrar").disabled=false;
+    if(!j||!j.ok){
+      var m={existe:"Esse nome já tem um código. Digita o código que você anotou. Se não é você, usa outro sobrenome.",codigo:"Código não confere com esse nome. Confere o que anotou ou pede pro instrutor.",nome:"Nome inválido."};
+      fb(box,"erro",m[j&&j.erro]||("O servidor não respondeu ("+esc((j&&j.erro)||"?")+"). Tenta de novo."));return}
+    S.nome=j.nome||nome;S.codigo=j.codigo;salvar();fb(box,"","");mostraQuem();
+    if(j.novo)alert("Seu código é "+j.codigo+". Anota: ele vale pra todas as aulas da trilha.");
+  }).catch(function(){$("entrar").disabled=false;fb(box,"erro","Sem contato com o servidor. Tenta de novo em instantes.")});
+};
+$("trocar").onclick=function(){if(!confirm("Sair deste aparelho? As respostas salvas aqui somem."))return;S={nome:"",codigo:"",abertos:{},resp:{},envios:{}};salvar();mostraQuem()};
+
+/* ===== blocos ===== */
+function desenhaBlocos(){
+  var raiz=$("blocos");raiz.innerHTML="";
+  if(!S.codigo)return;
+  BLOCOS.forEach(function(B){
+    var aberto=!!S.abertos[B.id],c=document.createElement("section");c.className="card"+(aberto?"":" lock");c.id="bl"+B.id;
+    var html='<h2><span class="lt">'+B.id+'</span>'+B.titulo+'</h2>';
+    if(!aberto){
+      html+='<p class="sub">Abre com o código que aparece no slide de checkpoint.</p><div class="row"><div><input type="text" class="cod" maxlength="6" placeholder="código do slide" id="ab'+B.id+'"></div><button class="b" data-ab="'+B.id+'">Abrir</button></div><div class="fb" id="fbab'+B.id+'"></div>';
+      c.innerHTML=html;raiz.appendChild(c);
+      c.querySelector("button").onclick=function(){var v=$("ab"+B.id).value;
+        if(h(v)===B.h){S.abertos[B.id]=1;salvar();desenhaBlocos();$("bl"+B.id).scrollIntoView({behavior:"smooth",block:"start"})}
+        else fb($("fbab"+B.id),"erro","Código não confere. Olha de novo no slide.")};
+      return}
+    B.itens.forEach(function(it){html+=itemHTML(it)});
+    var env=S.envios[B.id];
+    html+='<div class="row" style="margin-top:8px"><button class="b" data-env="'+B.id+'">Enviar bloco '+B.id+'</button></div><div class="fb" id="fbenv'+B.id+'"></div><div class="comp" id="comp'+B.id+'">'+(env?compTexto(env):"")+'</div>';
+    c.innerHTML=html;raiz.appendChild(c);
+    ligaItens(B);
+    c.querySelector("[data-env]").onclick=function(){enviar(B)};
+    if(env&&env.itens)mostraCorrecao(B,env.itens);
+  });
+}
+function itemHTML(it){
+  var r=S.resp[it.id],h2='<div class="item" id="it'+it.id+'"><div class="n">'+it.id+'</div><div class="q">'+it.q+'</div>';
+  if(it.pre)h2+='<pre>'+it.pre+'</pre>';
+  if(it.tipo==="mc"){Object.keys(it.ops).forEach(function(k){h2+='<button class="op'+(r===k?" sel":"")+'" data-it="'+it.id+'" data-k="'+k+'"><b>'+k.toUpperCase()+'</b><span>'+it.ops[k]+'</span></button>'})}
+  if(it.tipo==="pick"){h2+='<div class="picks">'+it.ops.map(function(o){return '<button class="pk'+(r===o?" sel":"")+'" data-it="'+it.id+'" data-k="'+o+'">'+o+'</button>'}).join("")+'</div>'}
+  if(it.tipo==="aberta"||it.tipo==="livre"){h2+='<textarea data-it="'+it.id+'" placeholder="'+(it.tipo==="aberta"?"Escreve com as suas palavras...":"")+'">'+esc(r||"")+'</textarea>'+(it.min?'<div class="cont" id="ct'+it.id+'"></div>':"")}
+  return h2+'<div class="res" id="rs'+it.id+'"></div></div>';
+}
+function ligaItens(B){
+  B.itens.forEach(function(it){
+    var el=$("it"+it.id);
+    el.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){
+      el.querySelectorAll("[data-k]").forEach(function(x){x.classList.remove("sel","right","wrong")});b.classList.add("sel");S.resp[it.id]=b.dataset.k;salvar();$("rs"+it.id).className="res"}});
+    var t=el.querySelector("textarea");
+    if(t){var up=function(){S.resp[it.id]=t.value;salvar();if(it.min){var n=t.value.trim().length;$("ct"+it.id).textContent=n<it.min?("mais "+(it.min-n)+" caracteres"):"ok"}};t.oninput=up;up()}
+  });
+}
+function compTexto(env){return "Enviado às "+env.hora+(env.comprovante?' · comprovante <span>'+esc(env.comprovante)+'</span>':"")+(env.total?" · "+env.acertos+" de "+env.total+" itens":"")}
+function mostraCorrecao(B,itens){
+  B.itens.forEach(function(it){
+    var c=itens[it.id],rs=$("rs"+it.id);if(!c||!rs)return;
+    var el=$("it"+it.id);
+    if(it.tipo==="mc"||it.tipo==="pick"){el.querySelectorAll("[data-k]").forEach(function(b){b.classList.remove("right","wrong");
+      if(b.classList.contains("sel"))b.classList.add(c.ok?"right":"wrong")})}
+    var cls=c.ok===true?"ok":(c.ok===false?"no":"neu"),tx="";
+    if(it.tipo==="aberta"){
+      tx="<b>Leitura automática:</b> "+(c.pontos?c.pontos.filter(function(p){return p.ok&&!p.neg}).length+" de "+c.pontos.filter(function(p){return !p.neg}).length+" pontos esperados encontrados.":"")+(c.ok?"":" Revê e envia de novo se quiser.");
+      if(c.pontos)tx+="<ul>"+c.pontos.map(function(p){return '<li class="'+(p.neg?(p.ok?"no":""):(p.ok?"ok":"no"))+'">'+(p.neg?(p.ok?"atenção: ":""):(p.ok?"":"faltou: "))+esc(p.texto)+(p.conf!=null?" ("+Math.round(p.conf*100)+"%)":"")+"</li>"}).filter(function(x,i){var p=c.pontos[i];return !(p.neg&&!p.ok)}).join("")+"</ul>";
+      if(c.erro)tx="<b>A leitura automática falhou</b> ("+esc(c.erro)+"). A resposta foi gravada mesmo assim.";
+    }else if(it.tipo==="livre"){tx="Recebido. Obrigado!"}
+    else tx=(c.ok?"<b>Certo.</b> ":"<b>Não foi dessa vez.</b> ")+(c.explicacao||"");
+    rs.className="res on "+cls;rs.innerHTML=tx;
+  });
+}
+function enviar(B){
+  var box=$("fbenv"+B.id),falta=B.itens.filter(function(it){var r=S.resp[it.id];return it.tipo!=="livre"&&(!r||(it.min&&String(r).trim().length<it.min))});
+  if(falta.length){fb(box,"erro","Falta responder: "+falta.map(function(i){return i.id}).join(", ")+".");return}
+  if(!online()){var env={hora:agora(),comprovante:"DEMO",itens:{}};B.itens.forEach(function(it){env.itens[it.id]={ok:null,explicacao:"Modo demonstração: sem correção."}});
+    S.envios[B.id]=env;salvar();fb(box,"info","Modo demonstração: configure o endpoint pra gravar e corrigir.");$("comp"+B.id).innerHTML=compTexto(env);mostraCorrecao(B,env.itens);return}
+  var btn=document.querySelector('[data-env="'+B.id+'"]');btn.disabled=true;
+  fb(box,"info",B.itens.some(function(i){return i.tipo==="aberta"})?"Enviando e lendo a resposta aberta (pode levar uns segundos)...":"Enviando...");
+  var resp={};B.itens.forEach(function(it){resp[it.id]=S.resp[it.id]||""});
+  var corpo={acao:"envio",aula:CONFIG.aula,nome:S.nome,codigo:S.codigo,bloco:B.id,respostas:resp,navegador:navigator.userAgent.slice(0,120)};
+  (function tenta(n){
+    post(corpo).then(function(j){
+      if(!j||!j.ok){if(n<2&&(!j||/limite|ocupado|Exception|timeout/i.test(j.erro||"")))return setTimeout(function(){tenta(n+1)},2500+2000*n);
+        btn.disabled=false;fb(box,"erro",j&&j.erro==="codigo"?"Identificação recusada. Sai e entra de novo com nome e código.":"Falhou: "+esc((j&&j.erro)||"?")+". Tenta de novo.");return}
+      btn.disabled=false;var env={hora:agora(),comprovante:j.comprovante,acertos:j.acertos,total:j.total,itens:j.itens};S.envios[B.id]=env;salvar();
+      fb(box,"ok","Gravado.");$("comp"+B.id).innerHTML=compTexto(env);$("rede").textContent="último envio às "+env.hora;mostraCorrecao(B,j.itens||{});
+    }).catch(function(){if(n<2)return setTimeout(function(){tenta(n+1)},3000);btn.disabled=false;fb(box,"erro","Sem contato com o servidor. Tenta de novo.")});
+  })(0);
+}
+if(!online())$("rede").textContent="modo demonstração";
+mostraQuem();
+</script>
+</body>
+</html>
