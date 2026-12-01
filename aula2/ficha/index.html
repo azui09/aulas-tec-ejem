@@ -68,6 +68,10 @@ code{font-family:"JetBrains Mono",monospace;background:#eef0f3;padding:0 5px;bor
 .peq{font-size:12px;color:var(--mut)}
 footer{font-size:12px;color:var(--mut);margin-top:24px;line-height:1.6}
 .hide{display:none!important}
+#aviso{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--navy);color:#fff;font-weight:600;padding:12px 20px;border-radius:12px;box-shadow:0 10px 30px #0004;transition:transform .3s;z-index:9}
+#aviso.on{transform:translate(-50%,0)}
+.card.novo{animation:pisca 1.2s}
+@keyframes pisca{0%,40%{box-shadow:0 0 0 4px var(--gold)}100%{box-shadow:0 1px 0 #0000000d,0 6px 20px #0f1b2a10}}
 </style>
 </head>
 <body>
@@ -90,6 +94,7 @@ footer{font-size:12px;color:var(--mut);margin-top:24px;line-height:1.6}
 </section>
 
 <div id="blocos"></div>
+<div id="aviso" role="status" aria-live="polite"></div>
 
 <section class="card hide" id="sair"><button class="b ghost" id="trocar">Trocar de pessoa neste aparelho</button></section>
 
@@ -112,22 +117,22 @@ var CONFIG={
 /* ===== conteúdo da ficha (o gabarito fica no Apps Script) ===== */
 var BLOCOS=[
  {id:"A",titulo:"Fonte e MER",h:2088682861,itens:[
-  {id:"A1",tipo:"mc",q:"Um pedido tem vários itens e cada item pertence a um único pedido. Qual a cardinalidade entre Pedido e ItemPedido, e onde fica a chave estrangeira?",
-   ops:{a:"1:N, com <code>pedido_id</code> em ItemPedido",b:"1:N, com uma lista <code>itens</code> em Pedido",c:"N:N, precisa de uma tabela intermediária entre os dois",d:"1:1, a FK pode ficar em qualquer um dos lados"}},
-  {id:"A2",tipo:"mc",q:"Pra que serve o <code>crm_id</code> em cada tabela do BI?",
-   ops:{a:"Substitui o nosso <code>id</code> como chave primária",b:"Liga a linha da nossa cópia à linha de origem no CRM, pra atualizar sem duplicar",c:"Guarda o UID de quem cadastrou o registro",d:"É exigido pelo Supabase pra ativar o RLS na tabela"}},
-  {id:"A3",tipo:"pick",q:"Toca na tabela que é o <b>fato</b> do BI.",
+  {id:"A1",tipo:"mc",q:"Um pedido pode ter vários itens, mas cada item pertence a um pedido só. Que tipo de relação é essa, e em qual tabela fica a coluna que liga as duas (a chave estrangeira)?",
+   ops:{a:"Um pra muitos (1:N). A coluna <code>pedido_id</code> fica em ItemPedido",b:"Um pra muitos (1:N). Pedido ganha uma coluna com a lista de itens",c:"Muitos pra muitos (N:N). Precisa de uma terceira tabela no meio",d:"Um pra um (1:1). A coluna pode ficar em qualquer uma das duas"}},
+  {id:"A2",tipo:"mc",q:"Toda tabela do BI tem o nosso <code>id</code> e também um <code>crm_id</code>. Pra que serve o <code>crm_id</code>?",
+   ops:{a:"Substituir o nosso <code>id</code> como chave primária",b:"Guardar o id que aquele registro tem lá no CRM, pra sincronização saber se ele já existe e atualizar em vez de duplicar",c:"Guardar o id de quem cadastrou o registro",d:"Ligar o RLS na tabela"}},
+  {id:"A3",tipo:"pick",q:"Num BI, a <b>tabela fato</b> guarda o que a gente mede: cada linha é um evento com números pra somar. As outras tabelas servem pra agrupar (\"faturamento por mês, por vendedor...\"). No BI da Aurora, qual é a tabela fato?",
    ops:["Pedido","ItemPedido","Produto","Cliente","Vendedor","Regiao"]}
  ]},
  {id:"B",titulo:"Supabase",h:2089450257,itens:[
-  {id:"B1",tipo:"aberta",min:60,q:"Em 2 ou 3 frases: por que a <b>secret key</b> (antiga <code>service_role</code>) nunca pode ir pro front?"}
+  {id:"B1",tipo:"aberta",min:60,q:"Projetos Supabase têm duas chaves: a <b>publishable</b>, que vai no front, e a <b>secret</b> (antiga <code>service_role</code>). Em 2 ou 3 frases, explica por que a secret nunca pode ir pro front."}
  ]},
  {id:"C",titulo:"RLS",h:2089353306,itens:[
-  {id:"C1",tipo:"mc",q:"A tabela <code>pedidos</code> está com RLS <b>ligado</b> e <b>nenhuma policy</b>. Um front faz <code>select *</code> com a publishable key. O que volta?",
-   ops:{a:"Todos os pedidos, porque a chave é do próprio projeto",b:"Uma lista vazia, sem erro",c:"Erro 500 no servidor",d:"Só os pedidos do usuário logado"}},
-  {id:"C2",tipo:"mc",q:"Qual o erro nesta policy?",
+  {id:"C1",tipo:"mc",q:"A tabela <code>pedidos</code> está com o RLS ligado, mas ninguém criou nenhuma policy (regra de acesso). Um site chama essa tabela usando a publishable key. O que ele recebe?",
+   ops:{a:"Todos os pedidos, porque a chave é do próprio projeto",b:"Uma lista vazia, sem mensagem de erro",c:"Um erro 500",d:"Só os pedidos de quem está logado"}},
+  {id:"C2",tipo:"mc",q:"Esta policy deveria deixar cada vendedor ver só os próprios pedidos, mas não funciona. Por quê?",
    pre:'<span class="k">create policy</span> <span class="s">"vendedor vê os seus"</span>\n<span class="k">on</span> pedidos <span class="k">for select</span>\n<span class="k">using</span> ( vendedor_id = <span class="fn">auth.uid</span>() );',
-   ops:{a:"Compara o id do vendedor (que veio do CRM) com o UID do usuário do Auth: são coisas diferentes, tem que passar pelo profile",b:"Falta <code>WITH CHECK</code>, que é obrigatório em policy de SELECT",c:"<code>auth.uid()</code> só funciona em policy de INSERT",d:"Policy de SELECT precisa ser <code>security definer</code>"}}
+   ops:{a:"<code>vendedor_id</code> é o id do vendedor que veio do CRM, e <code>auth.uid()</code> é o id do login. São ids diferentes e nunca batem: tem que passar pelo profile, com <code>vendedor_atual()</code>",b:"Faltou o <code>WITH CHECK</code>, que é obrigatório em policy de SELECT",c:"<code>auth.uid()</code> só funciona em policy de INSERT",d:"Policy de SELECT precisa ser <code>security definer</code>"}}
  ]},
  {id:"D",titulo:"Fechamento",h:2088645420,itens:[
   {id:"D1",tipo:"livre",q:"O que ficou menos claro hoje? (não vale nota, é pra próxima aula)"}
@@ -152,6 +157,7 @@ function mostraQuem(){
   if(S.codigo){q.className="chip on";q.innerHTML=esc(S.nome)+" · <b>"+esc(S.codigo)+"</b>";$("acesso").classList.add("hide");$("sair").classList.remove("hide")}
   else{q.className="chip";q.textContent="sem identificação";$("acesso").classList.remove("hide");$("sair").classList.add("hide")}
   desenhaBlocos();
+  if(S.codigo)iniciaPoll();
 }
 $("entrar").onclick=function(){
   var nome=$("nome").value.trim().replace(/\s+/g," "),cod=$("cod").value.trim().toUpperCase(),box=$("fbAcesso");
@@ -174,25 +180,53 @@ $("trocar").onclick=function(){if(!confirm("Sair deste aparelho? As respostas sa
 function desenhaBlocos(){
   var raiz=$("blocos");raiz.innerHTML="";
   if(!S.codigo)return;
-  BLOCOS.forEach(function(B){
-    var aberto=!!S.abertos[B.id],c=document.createElement("section");c.className="card"+(aberto?"":" lock");c.id="bl"+B.id;
-    var html='<h2><span class="lt">'+B.id+'</span>'+B.titulo+'</h2>';
-    if(!aberto){
-      html+='<p class="sub">Abre com o código que aparece no slide de checkpoint.</p><div class="row"><div><input type="text" class="cod" maxlength="6" placeholder="código do slide" id="ab'+B.id+'"></div><button class="b" data-ab="'+B.id+'">Abrir</button></div><div class="fb" id="fbab'+B.id+'"></div>';
-      c.innerHTML=html;raiz.appendChild(c);
-      c.querySelector("button").onclick=function(){var v=$("ab"+B.id).value;
-        if(h(v)===B.h){S.abertos[B.id]=1;salvar();desenhaBlocos();$("bl"+B.id).scrollIntoView({behavior:"smooth",block:"start"})}
-        else fb($("fbab"+B.id),"erro","Código não confere. Olha de novo no slide.")};
-      return}
-    B.itens.forEach(function(it){html+=itemHTML(it)});
-    var env=S.envios[B.id];
-    html+='<div class="row" style="margin-top:8px"><button class="b" data-env="'+B.id+'">Enviar bloco '+B.id+'</button></div><div class="fb" id="fbenv'+B.id+'"></div><div class="comp" id="comp'+B.id+'">'+(env?compTexto(env):"")+'</div>';
-    c.innerHTML=html;raiz.appendChild(c);
-    ligaItens(B);
-    c.querySelector("[data-env]").onclick=function(){enviar(B)};
-    if(env&&env.itens)mostraCorrecao(B,env.itens);
-  });
+  BLOCOS.forEach(function(B){raiz.appendChild(cardDe(B));posMonta(B)});
 }
+function cardDe(B){
+  var aberto=!!S.abertos[B.id],c=document.createElement("section");c.className="card"+(aberto?"":" lock");c.id="bl"+B.id;
+  var html='<h2><span class="lt">'+B.id+'</span>'+B.titulo+'</h2>';
+  if(!aberto){
+    html+='<p class="sub">Abre sozinho quando o instrutor liberar. Não abriu? Digita o código que aparece no slide.</p><div class="row"><div><input type="text" class="cod" maxlength="6" placeholder="código do slide" id="ab'+B.id+'"></div><button class="b" data-ab="'+B.id+'">Abrir</button></div><div class="fb" id="fbab'+B.id+'"></div>';
+    c.innerHTML=html;
+    c.querySelector("button").onclick=function(){var v=$("ab"+B.id).value;
+      if(h(v)===B.h)abreBloco(B.id,true);
+      else fb($("fbab"+B.id),"erro","Código não confere. Olha de novo no slide.")};
+    return c}
+  B.itens.forEach(function(it){html+=itemHTML(it)});
+  var env=S.envios[B.id];
+  html+='<div class="row" style="margin-top:8px"><button class="b" data-env="'+B.id+'">Enviar bloco '+B.id+'</button></div><div class="fb" id="fbenv'+B.id+'"></div><div class="comp" id="comp'+B.id+'">'+(env?compTexto(env):"")+'</div>';
+  c.innerHTML=html;
+  return c;
+}
+function posMonta(B){
+  if(!S.abertos[B.id])return;
+  ligaItens(B);
+  $("bl"+B.id).querySelector("[data-env]").onclick=function(){enviar(B)};
+  var env=S.envios[B.id];if(env&&env.itens)mostraCorrecao(B,env.itens);
+}
+function abreBloco(id,rolar){
+  if(S.abertos[id])return;
+  var B=BLOCOS.filter(function(x){return x.id===id})[0];if(!B)return;
+  S.abertos[id]=1;salvar();
+  var velho=$("bl"+id),novo=cardDe(B);
+  if(velho)velho.parentNode.replaceChild(novo,velho);else $("blocos").appendChild(novo);
+  posMonta(B);novo.classList.add("novo");
+  if(rolar)novo.scrollIntoView({behavior:"smooth",block:"start"});
+  else aviso("Bloco "+id+" liberado. Rola até ele.");
+}
+function aviso(t){var a=$("aviso");a.textContent=t;a.classList.add("on");clearTimeout(a._t);a._t=setTimeout(function(){a.classList.remove("on")},4000)}
+
+/* ===== liberação pelo instrutor: pergunta o estado a cada 8 s ===== */
+var POLL=null;
+function consultaEstado(){
+  if(!S.codigo||!online())return;
+  if(BLOCOS.every(function(B){return S.abertos[B.id]})){clearInterval(POLL);POLL=null;return}
+  fetch(CONFIG.endpoint+"?acao=estado&aula="+CONFIG.aula+"&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
+    if(j&&j.ok&&j.liberados)j.liberados.forEach(function(id){abreBloco(id,false)});
+  }).catch(function(){});
+}
+function iniciaPoll(){if(POLL||!online())return;consultaEstado();POLL=setInterval(function(){if(!document.hidden)consultaEstado()},8000)}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)consultaEstado()});
 function itemHTML(it){
   var r=S.resp[it.id],h2='<div class="item" id="it'+it.id+'"><div class="n">'+it.id+'</div><div class="q">'+it.q+'</div>';
   if(it.pre)h2+='<pre>'+it.pre+'</pre>';
