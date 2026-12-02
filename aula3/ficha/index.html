@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Ficha · Aula 3: DRF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0F1B2A;--red:#A91B2E;--gold:#C49A4A;--bg:#F1F1F1;--ink:#0F1B2A;--mut:#5B6573;--pink:#F8E5E8;--ok:#1F8A5B;--okbg:#E2F3EA;--bad:#B3261E;--badbg:#FBE9E7;--line:#dde1e6;--term:#0B1320}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink)}
+.wrap{max-width:780px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+header svg{width:40px;flex:none}
+header h1{font:700 24px/1.1 Oswald,Impact,sans-serif;text-transform:uppercase;margin:0}
+header p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:16px;font-size:13px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--mut)}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip b{font-family:"JetBrains Mono",monospace}
+.card{background:#fff;border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 0 #0000000d,0 6px 20px #0f1b2a10}
+.card h2{font:700 20px Oswald,Impact,sans-serif;text-transform:uppercase;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.card h2 .lt{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--red);color:#fff;font:700 16px Inter}
+.card.lock h2 .lt{background:#b5bcc5}
+.sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+label.f{display:block;font-weight:600;font-size:13px;margin:10px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--navy)}
+input.cod{font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.12em}
+textarea{min-height:110px;resize:vertical}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.row>div{flex:1;min-width:160px}
+button.b{all:unset;cursor:pointer;background:var(--navy);color:#fff;font:600 15px Inter;padding:11px 18px;border-radius:10px;text-align:center}
+button.b:hover{background:var(--red)}
+button.b:disabled{opacity:.5;cursor:wait}
+button.b.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy);padding:9px 16px}
+button.b:focus-visible,.op:focus-visible,.pk:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.fb{margin-top:10px;font-size:14px;border-radius:10px;padding:0}
+.fb.info,.fb.erro,.fb.ok{padding:10px 14px}
+.fb.info{background:#e9edf2}.fb.erro{background:var(--badbg);color:var(--bad)}.fb.ok{background:var(--okbg);color:var(--ok)}
+.item{border-top:1px solid #eef0f3;padding:16px 0 4px}
+.item:first-of-type{border-top:0}
+.item .n{font:700 13px "JetBrains Mono",monospace;color:var(--red)}
+.item .q{font-weight:600;margin:2px 0 10px}
+.op{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font:inherit;color:inherit}
+.op b{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:6px;background:#e9edf2;font-size:13px}
+.op.sel{border-color:var(--navy);background:#f3f5f8}.op.sel b{background:var(--navy);color:#fff}
+.op.right{border-color:var(--ok);background:var(--okbg)}.op.right b{background:var(--ok);color:#fff}
+.op.wrong{border-color:var(--bad);background:var(--badbg)}.op.wrong b{background:var(--bad);color:#fff}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pk{font:600 15px "JetBrains Mono",monospace;background:#fff;border:2px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;color:inherit}
+.pk.sel{background:var(--navy);border-color:var(--navy);color:#fff}
+.pk.right{background:var(--ok);border-color:var(--ok);color:#fff}.pk.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+pre{background:var(--term);color:#dfe6ee;border-radius:10px;padding:12px 14px;font:13.5px/1.55 "JetBrains Mono",monospace;overflow-x:auto;margin:0 0 10px}
+pre .k{color:#ff7b72}.pre .s{color:#e5c07b}pre .s{color:#e5c07b}pre .fn{color:#79b8ff}
+code{font-family:"JetBrains Mono",monospace;background:#eef0f3;padding:0 5px;border-radius:4px;font-size:.92em}
+.res{font-size:14px;border-radius:10px;padding:10px 12px;margin:6px 0 8px;display:none}
+.res.on{display:block}
+.res.ok{background:var(--okbg);color:#145c3c}.res.no{background:var(--badbg);color:#7d1b15}.res.neu{background:#e9edf2;color:var(--navy)}
+.res ul{margin:6px 0 0;padding-left:18px}
+.res li.ok{color:var(--ok)}.res li.no{color:var(--bad)}
+.cont{font-size:12px;color:var(--mut);text-align:right;margin-top:-4px}
+.comp{font-size:13px;color:var(--mut);margin-top:8px}
+.comp span{font-family:"JetBrains Mono",monospace;color:var(--ink)}
+.peq{font-size:12px;color:var(--mut)}
+footer{font-size:12px;color:var(--mut);margin-top:24px;line-height:1.6}
+.hide{display:none!important}
+#aviso{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--navy);color:#fff;font-weight:600;padding:12px 20px;border-radius:12px;box-shadow:0 10px 30px #0004;transition:transform .3s;z-index:9}
+#aviso.on{transform:translate(-50%,0)}
+.card.novo{animation:pisca 1.2s}
+@keyframes pisca{0%,40%{box-shadow:0 0 0 4px var(--gold)}100%{box-shadow:0 1px 0 #0000000d,0 6px 20px #0f1b2a10}}
+.res li.mid{color:#8a6a1f}
+.res ul.v{list-style:none;padding-left:2px}
+.res .tr{display:block;font-style:italic;color:var(--mut);font-size:13px;margin:1px 0 5px}
+button.b.feito{background:#b5bcc5}
+button.b.feito:disabled{opacity:1;cursor:not-allowed}
+.res li.mid{color:#8a6a1f}
+.res ul.v{list-style:none;padding-left:2px}
+.res .tr{display:block;font-style:italic;color:var(--mut);font-size:13px;margin:1px 0 5px}
+button.b.feito{background:#b5bcc5}
+button.b.feito:disabled{opacity:1;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <svg viewBox="0 0 200 220" aria-hidden="true"><g fill="#A91B2E"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+  <div><h1>Aula 3 · DRF</h1><p>Ficha da aula · Trilha de aprofundamento · Tecnologia EJEM</p></div>
+</header>
+<div class="bar"><span class="chip" id="quem">sem identificação</span><span class="chip" id="rede">nada enviado ainda</span></div>
+
+<section class="card" id="acesso">
+  <h2>Acesso</h2>
+  <p class="sub">Digita seu nome. Na primeira vez sai um código: <b>anota</b>, ele vale pra trilha toda e é pedido se você entrar de outro aparelho.</p>
+  <div class="row">
+    <div><label class="f" for="nome">Nome e sobrenome</label><input type="text" id="nome" autocomplete="name" placeholder="Ex: Marina Souza"></div>
+    <div style="max-width:200px"><label class="f" for="cod">Código (se já tem)</label><input type="text" id="cod" class="cod" maxlength="9" placeholder="XX-0000"></div>
+    <button class="b" id="entrar">Entrar</button>
+  </div>
+  <div class="fb" id="fbAcesso"></div>
+</section>
+
+<div id="blocos"></div>
+<div id="aviso" role="status" aria-live="polite"></div>
+
+<section class="card hide" id="sair"><button class="b ghost" id="trocar">Trocar de pessoa neste aparelho</button></section>
+
+<footer>
+  O progresso fica salvo neste navegador e vale o último envio de cada bloco.<br><br>
+  Estrutura e artefatos interativos construídos com apoio do modelo Claude Opus 5.5 (Anthropic).
+  Verificações automáticas das respostas abertas feitas por modelos de linguagem Google Gemini. A avaliação é do instrutor.
+  Revisão: Enzo Grutila e Mariana Sangean.
+</footer>
+</div>
+
+<script>
+/* ===== configuração (troca aqui) ===== */
+var CONFIG={
+  endpoint:"https://script.google.com/macros/s/AKfycbwc3o0lRO_Glexfna6U36x2VRF3WmcMB_JYzWZpqGI7RHtxdv7gBXicH8mZcTKb-mS5/exec",            /* URL /exec do Apps Script. Vazio = modo demonstração (nada é gravado) */
+  aula:"aula3",
+  ls:"ejem-ficha-aula3-v1"
+};
+
+/* ===== conteúdo da ficha (o gabarito fica no Apps Script) ===== */
+var BLOCOS=[
+ {id:"A",titulo:"DRF e Supabase",h:2088717505,itens:[
+  {id:"A1",tipo:"mc",q:"No DRF, o <b>serializer</b> fica entre o model (o objeto Python que veio do banco) e o JSON que a API devolve. Qual frase descreve o que ele faz?",
+   ops:{a:"Converte o objeto do model em JSON pra resposta e, no caminho contrário, valida o JSON que chega antes de virar objeto",b:"Cria as tabelas no banco a partir dos models",c:"Decide qual URL chama qual view",d:"Guarda as respostas em cache pra API ficar mais rápida"}},
+  {id:"A2",tipo:"mc",q:"O <code>migrate</code> do Django criou as tabelas no Supabase, inclusive as do próprio Django, como a <code>auth_user</code> (que guarda hash de senha). Ninguém ligou o RLS nelas. Alguém chama <code>/rest/v1/auth_user</code>, a API automática do Supabase, usando a publishable key do projeto. O que recebe?",
+   ops:{a:"Um erro 401, porque a tabela foi criada pelo Django e não pelo Supabase",b:"As linhas da tabela, com os hashes de senha: tabela em <code>public</code> sem RLS fica aberta pra API automática",c:"Uma lista vazia, porque RLS desligado nega tudo",d:"Nada, porque o Django protege as tabelas que ele cria"}}
+ ]},
+ {id:"B",titulo:"Sincronização",h:2089448049,itens:[
+  {id:"B1",tipo:"mc",q:"Cada pedido do CRM aponta pra um cliente e um vendedor (chaves estrangeiras obrigatórias no nosso model). Imagina que a sincronização carrega os <b>pedidos primeiro</b> e os clientes depois. O que acontece já no primeiro pedido?",
+   ops:{a:"Funciona: o Django cria o cliente vazio sozinho",b:"Funciona, mas o pedido fica com cliente nulo até a próxima sincronização",c:"Quebra: o cliente e o vendedor desse pedido ainda não existem no nosso banco, então não tem id pra pôr na chave estrangeira",d:"Funciona normalmente: a ordem só muda a velocidade"}},
+  {id:"B2",tipo:"aberta",min:60,q:"Um <b>management command</b> é um comando que roda pelo terminal (<code>python manage.py sincronizar_crm</code>), fora de qualquer request do navegador. A sincronização com o CRM foi feita assim, e não como uma view que alguém chama por uma URL. Em 2 ou 3 frases, explica por quê."}
+ ]},
+ {id:"C",titulo:"Limite, health e dados",h:2089133115,itens:[
+  {id:"C1",tipo:"mc",q:"A API do CRM aceita 60 requests por minuto e, quando passa disso, devolve <b>429</b> com o header <code>Retry-After</code> (quantos segundos esperar). Este trecho, dentro do <code>while</code> que segue as páginas, deveria esperar e tentar de novo. Qual o problema?",
+   pre:'r = sessao.get(url, params=params, timeout=(<span class="fn">5</span>, <span class="fn">90</span>))\n<span class="k">if</span> r.status_code == <span class="fn">429</span>:\n    time.sleep(int(r.headers.get(<span class="s">"Retry-After"</span>, <span class="fn">30</span>)))\nr.raise_for_status()\ndados = r.json()',
+   ops:{a:"O <code>Retry-After</code> vem em milissegundos, então a espera fica longa demais",b:"Depois de esperar ele não pede a página de novo: segue com a mesma resposta 429, e o <code>raise_for_status()</code> derruba a sincronização",c:"No 429 o certo é trocar de api_key, não esperar",d:"<code>time.sleep</code> não funciona dentro de management command"}},
+  {id:"C2",tipo:"mc",q:"O BI tem <code>GET /api/health/</code>, que confere se o banco e a API do CRM respondem. Agora o banco respondeu, mas a API do CRM não respondeu em 5 segundos (está dormindo). O que o endpoint deve devolver?",
+   ops:{a:"200, porque o BI em si está de pé",b:"500, porque deu exceção na chamada ao CRM",c:"404, porque o CRM não foi encontrado",d:"503, com o corpo dizendo o que caiu: <code>{\"status\": \"degradado\", \"database\": \"ok\", \"crm\": \"fora\"}</code>"}},
+  {id:"C3",tipo:"mc",q:"Imagina um CRM com 1.000 registros de cliente, em que 40 são uma pessoa que já estava cadastrada (o gêmeo). No BI, todo registro do CRM vira uma linha, e o gêmeo ganha o campo <code>canonico</code> apontando pro original. Depois da sincronização, quanto mostra o <code>count</code> de <code>GET /api/clientes/</code>, e quantos clientes únicos o BI tem?",
+   ops:{a:"960 no count e 960 únicos",b:"1.000 no count e 1.000 únicos",c:"1.000 no count e 960 únicos",d:"960 no count e 920 únicos"}}
+ ]},
+ {id:"D",titulo:"Fechamento",h:2088645580,itens:[
+  {id:"D1",tipo:"livre",q:"O que ficou menos claro hoje? (não vale nota, é pra próxima aula)"}
+ ]}
+];
+
+/* ===== estado ===== */
+var $=function(id){return document.getElementById(id)};
+var S={nome:"",codigo:"",abertos:{},resp:{},envios:{}};
+try{var s0=JSON.parse(localStorage.getItem(CONFIG.ls)||"null");if(s0)S=Object.assign(S,s0)}catch(e){}
+var ESPERA={};                       /* bloco -> horário (ms) em que pode enviar de novo */
+var PAUSA_MS=15000;                  /* intervalo mínimo entre envios do mesmo bloco */
+function salvar(){try{localStorage.setItem(CONFIG.ls,JSON.stringify(S))}catch(e){}}
+function h(s){var x=5381;s=String(s).toUpperCase().trim();for(var i=0;i<s.length;i++)x=((Math.imul(x,33))^s.charCodeAt(i))>>>0;return x}
+function fb(el,tipo,html){el.className="fb"+(tipo?" "+tipo:"");el.innerHTML=html||""}
+function agora(){return new Date().toLocaleTimeString("pt-BR").slice(0,5)}
+function online(){return CONFIG.endpoint&&CONFIG.endpoint.indexOf("http")===0}
+function post(corpo){return fetch(CONFIG.endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(corpo)}).then(function(r){return r.json()})}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+/* mesma normalização do servidor: caixa, acento, pontuação e espaço não contam como mudança */
+function norm(t){return String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
+function assinatura(B){return B.itens.map(function(it){return it.id+"="+norm(S.resp[it.id])}).join("|")}
+
+/* ===== acesso ===== */
+function mostraQuem(){
+  var q=$("quem");
+  if(S.codigo){q.className="chip on";q.innerHTML=esc(S.nome)+" · <b>"+esc(S.codigo)+"</b>";$("acesso").classList.add("hide");$("sair").classList.remove("hide")}
+  else{q.className="chip";q.textContent="sem identificação";$("acesso").classList.remove("hide");$("sair").classList.add("hide")}
+  desenhaBlocos();
+  if(S.codigo)iniciaPoll();
+}
+$("entrar").onclick=function(){
+  var nome=$("nome").value.trim().replace(/\s+/g," "),cod=$("cod").value.trim().toUpperCase(),box=$("fbAcesso");
+  if(nome.split(" ").length<2){fb(box,"erro","Coloca nome e sobrenome.");return}
+  if(!online()){S.nome=nome;S.codigo=cod||("DM-"+String(h(nome)%10000).padStart(4,"0"));salvar();fb(box,"","");mostraQuem();
+    fb($("fbAcesso"),"info","Modo demonstração: nada é gravado.");return}
+  $("entrar").disabled=true;fb(box,"info",cod?"Conferindo o código...":"Gerando o seu código...");
+  post({acao:"codigo",nome:nome,codigo:cod}).then(function(j){
+    $("entrar").disabled=false;
+    if(!j||!j.ok){
+      var m={existe:"Esse nome já tem um código. Digita o código que você anotou. Se não é você, usa outro sobrenome.",codigo:"Código não confere com esse nome. Confere o que anotou ou pede pro instrutor.",nome:"Nome inválido."};
+      fb(box,"erro",m[j&&j.erro]||("O servidor não respondeu ("+esc((j&&j.erro)||"?")+"). Tenta de novo."));return}
+    S.nome=j.nome||nome;S.codigo=j.codigo;salvar();fb(box,"","");mostraQuem();
+    if(j.novo)alert("Seu código é "+j.codigo+". Anota: ele vale pra todas as aulas da trilha.");
+  }).catch(function(){$("entrar").disabled=false;fb(box,"erro","Sem contato com o servidor. Tenta de novo em instantes.")});
+};
+$("trocar").onclick=function(){if(!confirm("Sair deste aparelho? As respostas salvas aqui somem."))return;S={nome:"",codigo:"",abertos:{},resp:{},envios:{}};salvar();mostraQuem()};
+
+/* ===== blocos ===== */
+function desenhaBlocos(){
+  var raiz=$("blocos");raiz.innerHTML="";
+  if(!S.codigo)return;
+  BLOCOS.forEach(function(B){raiz.appendChild(cardDe(B));posMonta(B)});
+}
+function cardDe(B){
+  var aberto=!!S.abertos[B.id],c=document.createElement("section");c.className="card"+(aberto?"":" lock");c.id="bl"+B.id;
+  var html='<h2><span class="lt">'+B.id+'</span>'+B.titulo+'</h2>';
+  if(!aberto){
+    html+='<p class="sub">Abre sozinho quando o instrutor liberar. Não abriu? Digita o código que aparece no slide.</p><div class="row"><div><input type="text" class="cod" maxlength="6" placeholder="código do slide" id="ab'+B.id+'"></div><button class="b" data-ab="'+B.id+'">Abrir</button></div><div class="fb" id="fbab'+B.id+'"></div>';
+    c.innerHTML=html;
+    c.querySelector("button").onclick=function(){var v=$("ab"+B.id).value;
+      if(h(v)===B.h)abreBloco(B.id,true);
+      else fb($("fbab"+B.id),"erro","Código não confere. Olha de novo no slide.")};
+    return c}
+  B.itens.forEach(function(it){html+=itemHTML(it)});
+  var env=S.envios[B.id];
+  html+='<div class="row" style="margin-top:8px"><button class="b" data-env="'+B.id+'">Enviar bloco '+B.id+'</button></div><div class="fb" id="fbenv'+B.id+'"></div><div class="comp" id="comp'+B.id+'">'+(env?compTexto(env):"")+'</div>';
+  c.innerHTML=html;
+  return c;
+}
+function posMonta(B){
+  if(!S.abertos[B.id])return;
+  ligaItens(B);
+  $("bl"+B.id).querySelector("[data-env]").onclick=function(){enviar(B)};
+  var env=S.envios[B.id];if(env&&env.itens)mostraCorrecao(B,env.itens);
+  estadoBotao(B);
+}
+/* o botão só fica ativo se alguma resposta mudou desde o último envio e já passou a pausa */
+function estadoBotao(B){
+  var btn=document.querySelector('[data-env="'+B.id+'"]');if(!btn||btn.dataset.enviando)return;
+  var env=S.envios[B.id],igual=!!(env&&env.sig&&env.sig===assinatura(B)),falta=(ESPERA[B.id]||0)-Date.now();
+  btn.classList.toggle("feito",igual);
+  if(igual){btn.disabled=true;btn.textContent="Enviado · muda alguma resposta pra reenviar";return}
+  if(falta>0){btn.disabled=true;btn.textContent="Pode reenviar em "+Math.ceil(falta/1000)+" s";clearTimeout(btn._t);btn._t=setTimeout(function(){estadoBotao(B)},1000);return}
+  btn.disabled=false;btn.textContent=env?"Reenviar bloco "+B.id:"Enviar bloco "+B.id;
+}
+function abreBloco(id,rolar){
+  if(S.abertos[id])return;
+  var B=BLOCOS.filter(function(x){return x.id===id})[0];if(!B)return;
+  S.abertos[id]=1;salvar();
+  var velho=$("bl"+id),novo=cardDe(B);
+  if(velho)velho.parentNode.replaceChild(novo,velho);else $("blocos").appendChild(novo);
+  posMonta(B);novo.classList.add("novo");
+  if(rolar)novo.scrollIntoView({behavior:"smooth",block:"start"});
+  else aviso("Bloco "+id+" liberado. Rola até ele.");
+}
+function aviso(t){var a=$("aviso");a.textContent=t;a.classList.add("on");clearTimeout(a._t);a._t=setTimeout(function(){a.classList.remove("on")},4000)}
+
+/* ===== liberação pelo instrutor: pergunta o estado a cada 8 s ===== */
+var POLL=null;
+function consultaEstado(){
+  if(!S.codigo||!online())return;
+  if(BLOCOS.every(function(B){return S.abertos[B.id]})){clearInterval(POLL);POLL=null;return}
+  fetch(CONFIG.endpoint+"?acao=estado&aula="+CONFIG.aula+"&t="+Date.now()).then(function(r){return r.json()}).then(function(j){
+    if(j&&j.ok&&j.liberados)j.liberados.forEach(function(id){abreBloco(id,false)});
+  }).catch(function(){});
+}
+function iniciaPoll(){if(POLL||!online())return;consultaEstado();POLL=setInterval(function(){if(!document.hidden)consultaEstado()},8000)}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)consultaEstado()});
+function itemHTML(it){
+  var r=S.resp[it.id],h2='<div class="item" id="it'+it.id+'"><div class="n">'+it.id+'</div><div class="q">'+it.q+'</div>';
+  if(it.pre)h2+='<pre>'+it.pre+'</pre>';
+  if(it.tipo==="mc"){Object.keys(it.ops).forEach(function(k){h2+='<button class="op'+(r===k?" sel":"")+'" data-it="'+it.id+'" data-k="'+k+'"><b>'+k.toUpperCase()+'</b><span>'+it.ops[k]+'</span></button>'})}
+  if(it.tipo==="pick"){h2+='<div class="picks">'+it.ops.map(function(o){return '<button class="pk'+(r===o?" sel":"")+'" data-it="'+it.id+'" data-k="'+o+'">'+o+'</button>'}).join("")+'</div>'}
+  if(it.tipo==="aberta"||it.tipo==="livre"){h2+='<textarea data-it="'+it.id+'" placeholder="'+(it.tipo==="aberta"?"Escreve com as suas palavras...":"")+'">'+esc(r||"")+'</textarea>'+(it.min?'<div class="cont" id="ct'+it.id+'"></div>':"")}
+  return h2+'<div class="res" id="rs'+it.id+'"></div></div>';
+}
+function ligaItens(B){
+  B.itens.forEach(function(it){
+    var el=$("it"+it.id);
+    el.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){
+      el.querySelectorAll("[data-k]").forEach(function(x){x.classList.remove("sel","right","wrong")});b.classList.add("sel");S.resp[it.id]=b.dataset.k;salvar();$("rs"+it.id).className="res";estadoBotao(B)}});
+    var t=el.querySelector("textarea");
+    if(t){var up=function(){S.resp[it.id]=t.value;salvar();if(it.min){var n=t.value.trim().length;$("ct"+it.id).textContent=n<it.min?("mais "+(it.min-n)+" caracteres"):"ok"}estadoBotao(B)};t.oninput=up;up()}
+  });
+}
+function compTexto(env){return "Enviado às "+env.hora+(env.comprovante?' · comprovante <span>'+esc(env.comprovante)+'</span>':"")+(env.total?" · "+env.acertos+" de "+env.total+" itens":"")}
+/* resposta aberta: veredito por critério (sim / parcial / nao) com o trecho usado como prova */
+function textoAberta(c){
+  if(c.erro)return "<b>A leitura automática falhou</b> ("+esc(c.erro)+"). A resposta foi gravada mesmo assim.";
+  var ps=c.pontos||[],esp=ps.filter(function(p){return !p.neg});
+  var novo=ps.some(function(p){return p.nivel});
+  if(!novo){  /* envio antigo, salvo antes da mudança: mostra como era */
+    var tx="<b>Leitura automática:</b> "+esp.filter(function(p){return p.ok}).length+" de "+esp.length+" pontos esperados encontrados.";
+    return tx+"<ul>"+ps.filter(function(p){return !(p.neg&&!p.ok)}).map(function(p){return '<li class="'+(p.ok&&!p.neg?"ok":"no")+'">'+(p.neg?"atenção: ":(p.ok?"":"faltou: "))+esc(p.texto)+"</li>"}).join("")+"</ul>"}
+  var sim=esp.filter(function(p){return p.nivel==="sim"}).length,par=esp.filter(function(p){return p.nivel==="parcial"}).length;
+  var tx="<b>Leitura automática:</b> "+sim+" de "+esp.length+" pontos atendidos"+(par?", "+par+" pela metade":"")+"."+(c.ok?"":" Revê e envia de novo se quiser.");
+  var li=ps.filter(function(p){return !p.neg||p.nivel==="sim"}).map(function(p){
+    var cls,pre;
+    if(p.neg){cls="no";pre="atenção: "}
+    else if(p.nivel==="sim"){cls="ok";pre="✓ "}
+    else if(p.nivel==="parcial"){cls="mid";pre="½ pela metade: "}
+    else{cls="no";pre="✗ faltou: "}
+    return '<li class="'+cls+'">'+pre+esc(p.texto)+(p.trecho?'<span class="tr">"'+esc(p.trecho)+'"</span>':"")+"</li>"}).join("");
+  return tx+'<ul class="v">'+li+"</ul>";
+}
+function mostraCorrecao(B,itens){
+  B.itens.forEach(function(it){
+    var c=itens[it.id],rs=$("rs"+it.id);if(!c||!rs)return;
+    var el=$("it"+it.id);
+    if(it.tipo==="mc"||it.tipo==="pick"){el.querySelectorAll("[data-k]").forEach(function(b){b.classList.remove("right","wrong");
+      if(b.classList.contains("sel"))b.classList.add(c.ok?"right":"wrong")})}
+    var cls=c.ok===true?"ok":(c.ok===false?"no":"neu"),tx="";
+    if(it.tipo==="aberta"){tx=textoAberta(c);if(!c.erro&&!c.ok&&(c.pontos||[]).some(function(p){return p.nivel==="sim"||p.nivel==="parcial"}))cls="neu"}
+    else if(it.tipo==="livre"){tx="Recebido. Obrigado!"}
+    else tx=(c.ok?"<b>Certo.</b> ":"<b>Não foi dessa vez.</b> ")+(c.explicacao||"");
+    rs.className="res on "+cls;rs.innerHTML=tx;
+  });
+}
+function enviar(B){
+  var box=$("fbenv"+B.id),falta=B.itens.filter(function(it){var r=S.resp[it.id];return it.tipo!=="livre"&&(!r||(it.min&&String(r).trim().length<it.min))});
+  if(falta.length){fb(box,"erro","Falta responder: "+falta.map(function(i){return i.id}).join(", ")+".");return}
+  var sig=assinatura(B),env0=S.envios[B.id];
+  if(env0&&env0.sig===sig){fb(box,"info","Nada mudou desde o último envio. Mudar só pontuação, acento ou maiúscula não conta.");estadoBotao(B);return}
+  if((ESPERA[B.id]||0)>Date.now()){estadoBotao(B);return}
+  if(!online()){var env={hora:agora(),comprovante:"DEMO",sig:sig,itens:{}};B.itens.forEach(function(it){env.itens[it.id]={ok:null,explicacao:"Modo demonstração: sem correção."}});
+    S.envios[B.id]=env;salvar();fb(box,"info","Modo demonstração: configure o endpoint pra gravar e corrigir.");$("comp"+B.id).innerHTML=compTexto(env);mostraCorrecao(B,env.itens);ESPERA[B.id]=Date.now()+PAUSA_MS;estadoBotao(B);return}
+  var btn=document.querySelector('[data-env="'+B.id+'"]');btn.disabled=true;btn.dataset.enviando="1";btn.textContent="Enviando...";
+  fb(box,"info",B.itens.some(function(i){return i.tipo==="aberta"})?"Enviando e lendo a resposta aberta (pode levar uns segundos)...":"Enviando...");
+  var resp={};B.itens.forEach(function(it){resp[it.id]=S.resp[it.id]||""});
+  var corpo={acao:"envio",aula:CONFIG.aula,nome:S.nome,codigo:S.codigo,bloco:B.id,respostas:resp,navegador:navigator.userAgent.slice(0,120)};
+  var solta=function(){delete btn.dataset.enviando;estadoBotao(B)};
+  (function tenta(n){
+    post(corpo).then(function(j){
+      if(j&&!j.ok&&j.erro==="espera"){ESPERA[B.id]=Date.now()+1000*(j.segundos||15);solta();fb(box,"info","Calma: espera "+(j.segundos||15)+" s pra enviar de novo.");return}
+      if(!j||!j.ok){if(n<2&&(!j||/limite|ocupado|Exception|timeout/i.test(j.erro||"")))return setTimeout(function(){tenta(n+1)},2500+2000*n);
+        solta();fb(box,"erro",j&&j.erro==="codigo"?"Identificação recusada. Sai e entra de novo com nome e código.":"Falhou: "+esc((j&&j.erro)||"?")+". Tenta de novo.");return}
+      var env={hora:j.repetido&&env0?env0.hora:agora(),comprovante:j.comprovante,acertos:j.acertos,total:j.total,itens:j.itens,sig:sig};S.envios[B.id]=env;salvar();
+      ESPERA[B.id]=Date.now()+PAUSA_MS;solta();
+      fb(box,j.repetido?"info":"ok",j.repetido?"Nada mudou desde o seu último envio: mantive a correção.":"Gravado.");
+      $("comp"+B.id).innerHTML=compTexto(env);$("rede").textContent="último envio às "+env.hora;mostraCorrecao(B,j.itens||{});
+    }).catch(function(){if(n<2)return setTimeout(function(){tenta(n+1)},3000);solta();fb(box,"erro","Sem contato com o servidor. Tenta de novo.")});
+  })(0);
+}
+if(!online())$("rede").textContent="modo demonstração";
+mostraQuem();
+</script>
+</body>
+</html>
