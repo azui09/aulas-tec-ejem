@@ -72,6 +72,16 @@ footer{font-size:12px;color:var(--mut);margin-top:24px;line-height:1.6}
 #aviso.on{transform:translate(-50%,0)}
 .card.novo{animation:pisca 1.2s}
 @keyframes pisca{0%,40%{box-shadow:0 0 0 4px var(--gold)}100%{box-shadow:0 1px 0 #0000000d,0 6px 20px #0f1b2a10}}
+.res li.mid{color:#8a6a1f}
+.res ul.v{list-style:none;padding-left:2px}
+.res .tr{display:block;font-style:italic;color:var(--mut);font-size:13px;margin:1px 0 5px}
+button.b.feito{background:#b5bcc5}
+button.b.feito:disabled{opacity:1;cursor:not-allowed}
+.res li.mid{color:#8a6a1f}
+.res ul.v{list-style:none;padding-left:2px}
+.res .tr{display:block;font-style:italic;color:var(--mut);font-size:13px;margin:1px 0 5px}
+button.b.feito{background:#b5bcc5}
+button.b.feito:disabled{opacity:1;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -143,6 +153,8 @@ var BLOCOS=[
 var $=function(id){return document.getElementById(id)};
 var S={nome:"",codigo:"",abertos:{},resp:{},envios:{}};
 try{var s0=JSON.parse(localStorage.getItem(CONFIG.ls)||"null");if(s0)S=Object.assign(S,s0)}catch(e){}
+var ESPERA={};                       /* bloco -> horário (ms) em que pode enviar de novo */
+var PAUSA_MS=15000;                  /* intervalo mínimo entre envios do mesmo bloco */
 function salvar(){try{localStorage.setItem(CONFIG.ls,JSON.stringify(S))}catch(e){}}
 function h(s){var x=5381;s=String(s).toUpperCase().trim();for(var i=0;i<s.length;i++)x=((Math.imul(x,33))^s.charCodeAt(i))>>>0;return x}
 function fb(el,tipo,html){el.className="fb"+(tipo?" "+tipo:"");el.innerHTML=html||""}
@@ -150,6 +162,9 @@ function agora(){return new Date().toLocaleTimeString("pt-BR").slice(0,5)}
 function online(){return CONFIG.endpoint&&CONFIG.endpoint.indexOf("http")===0}
 function post(corpo){return fetch(CONFIG.endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(corpo)}).then(function(r){return r.json()})}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+/* mesma normalização do servidor: caixa, acento, pontuação e espaço não contam como mudança */
+function norm(t){return String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
+function assinatura(B){return B.itens.map(function(it){return it.id+"="+norm(S.resp[it.id])}).join("|")}
 
 /* ===== acesso ===== */
 function mostraQuem(){
@@ -203,6 +218,16 @@ function posMonta(B){
   ligaItens(B);
   $("bl"+B.id).querySelector("[data-env]").onclick=function(){enviar(B)};
   var env=S.envios[B.id];if(env&&env.itens)mostraCorrecao(B,env.itens);
+  estadoBotao(B);
+}
+/* o botão só fica ativo se alguma resposta mudou desde o último envio e já passou a pausa */
+function estadoBotao(B){
+  var btn=document.querySelector('[data-env="'+B.id+'"]');if(!btn||btn.dataset.enviando)return;
+  var env=S.envios[B.id],igual=!!(env&&env.sig&&env.sig===assinatura(B)),falta=(ESPERA[B.id]||0)-Date.now();
+  btn.classList.toggle("feito",igual);
+  if(igual){btn.disabled=true;btn.textContent="Enviado · muda alguma resposta pra reenviar";return}
+  if(falta>0){btn.disabled=true;btn.textContent="Pode reenviar em "+Math.ceil(falta/1000)+" s";clearTimeout(btn._t);btn._t=setTimeout(function(){estadoBotao(B)},1000);return}
+  btn.disabled=false;btn.textContent=env?"Reenviar bloco "+B.id:"Enviar bloco "+B.id;
 }
 function abreBloco(id,rolar){
   if(S.abertos[id])return;
@@ -239,12 +264,31 @@ function ligaItens(B){
   B.itens.forEach(function(it){
     var el=$("it"+it.id);
     el.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){
-      el.querySelectorAll("[data-k]").forEach(function(x){x.classList.remove("sel","right","wrong")});b.classList.add("sel");S.resp[it.id]=b.dataset.k;salvar();$("rs"+it.id).className="res"}});
+      el.querySelectorAll("[data-k]").forEach(function(x){x.classList.remove("sel","right","wrong")});b.classList.add("sel");S.resp[it.id]=b.dataset.k;salvar();$("rs"+it.id).className="res";estadoBotao(B)}});
     var t=el.querySelector("textarea");
-    if(t){var up=function(){S.resp[it.id]=t.value;salvar();if(it.min){var n=t.value.trim().length;$("ct"+it.id).textContent=n<it.min?("mais "+(it.min-n)+" caracteres"):"ok"}};t.oninput=up;up()}
+    if(t){var up=function(){S.resp[it.id]=t.value;salvar();if(it.min){var n=t.value.trim().length;$("ct"+it.id).textContent=n<it.min?("mais "+(it.min-n)+" caracteres"):"ok"}estadoBotao(B)};t.oninput=up;up()}
   });
 }
 function compTexto(env){return "Enviado às "+env.hora+(env.comprovante?' · comprovante <span>'+esc(env.comprovante)+'</span>':"")+(env.total?" · "+env.acertos+" de "+env.total+" itens":"")}
+/* resposta aberta: veredito por critério (sim / parcial / nao) com o trecho usado como prova */
+function textoAberta(c){
+  if(c.erro)return "<b>A leitura automática falhou</b> ("+esc(c.erro)+"). A resposta foi gravada mesmo assim.";
+  var ps=c.pontos||[],esp=ps.filter(function(p){return !p.neg});
+  var novo=ps.some(function(p){return p.nivel});
+  if(!novo){  /* envio antigo, salvo antes da mudança: mostra como era */
+    var tx="<b>Leitura automática:</b> "+esp.filter(function(p){return p.ok}).length+" de "+esp.length+" pontos esperados encontrados.";
+    return tx+"<ul>"+ps.filter(function(p){return !(p.neg&&!p.ok)}).map(function(p){return '<li class="'+(p.ok&&!p.neg?"ok":"no")+'">'+(p.neg?"atenção: ":(p.ok?"":"faltou: "))+esc(p.texto)+"</li>"}).join("")+"</ul>"}
+  var sim=esp.filter(function(p){return p.nivel==="sim"}).length,par=esp.filter(function(p){return p.nivel==="parcial"}).length;
+  var tx="<b>Leitura automática:</b> "+sim+" de "+esp.length+" pontos atendidos"+(par?", "+par+" pela metade":"")+"."+(c.ok?"":" Revê e envia de novo se quiser.");
+  var li=ps.filter(function(p){return !p.neg||p.nivel==="sim"}).map(function(p){
+    var cls,pre;
+    if(p.neg){cls="no";pre="atenção: "}
+    else if(p.nivel==="sim"){cls="ok";pre="✓ "}
+    else if(p.nivel==="parcial"){cls="mid";pre="½ pela metade: "}
+    else{cls="no";pre="✗ faltou: "}
+    return '<li class="'+cls+'">'+pre+esc(p.texto)+(p.trecho?'<span class="tr">"'+esc(p.trecho)+'"</span>':"")+"</li>"}).join("");
+  return tx+'<ul class="v">'+li+"</ul>";
+}
 function mostraCorrecao(B,itens){
   B.itens.forEach(function(it){
     var c=itens[it.id],rs=$("rs"+it.id);if(!c||!rs)return;
@@ -252,11 +296,8 @@ function mostraCorrecao(B,itens){
     if(it.tipo==="mc"||it.tipo==="pick"){el.querySelectorAll("[data-k]").forEach(function(b){b.classList.remove("right","wrong");
       if(b.classList.contains("sel"))b.classList.add(c.ok?"right":"wrong")})}
     var cls=c.ok===true?"ok":(c.ok===false?"no":"neu"),tx="";
-    if(it.tipo==="aberta"){
-      tx="<b>Leitura automática:</b> "+(c.pontos?c.pontos.filter(function(p){return p.ok&&!p.neg}).length+" de "+c.pontos.filter(function(p){return !p.neg}).length+" pontos esperados encontrados.":"")+(c.ok?"":" Revê e envia de novo se quiser.");
-      if(c.pontos)tx+="<ul>"+c.pontos.map(function(p){return '<li class="'+(p.neg?(p.ok?"no":""):(p.ok?"ok":"no"))+'">'+(p.neg?(p.ok?"atenção: ":""):(p.ok?"":"faltou: "))+esc(p.texto)+(p.conf!=null?" ("+Math.round(p.conf*100)+"%)":"")+"</li>"}).filter(function(x,i){var p=c.pontos[i];return !(p.neg&&!p.ok)}).join("")+"</ul>";
-      if(c.erro)tx="<b>A leitura automática falhou</b> ("+esc(c.erro)+"). A resposta foi gravada mesmo assim.";
-    }else if(it.tipo==="livre"){tx="Recebido. Obrigado!"}
+    if(it.tipo==="aberta"){tx=textoAberta(c);if(!c.erro&&!c.ok&&(c.pontos||[]).some(function(p){return p.nivel==="sim"||p.nivel==="parcial"}))cls="neu"}
+    else if(it.tipo==="livre"){tx="Recebido. Obrigado!"}
     else tx=(c.ok?"<b>Certo.</b> ":"<b>Não foi dessa vez.</b> ")+(c.explicacao||"");
     rs.className="res on "+cls;rs.innerHTML=tx;
   });
@@ -264,19 +305,26 @@ function mostraCorrecao(B,itens){
 function enviar(B){
   var box=$("fbenv"+B.id),falta=B.itens.filter(function(it){var r=S.resp[it.id];return it.tipo!=="livre"&&(!r||(it.min&&String(r).trim().length<it.min))});
   if(falta.length){fb(box,"erro","Falta responder: "+falta.map(function(i){return i.id}).join(", ")+".");return}
-  if(!online()){var env={hora:agora(),comprovante:"DEMO",itens:{}};B.itens.forEach(function(it){env.itens[it.id]={ok:null,explicacao:"Modo demonstração: sem correção."}});
-    S.envios[B.id]=env;salvar();fb(box,"info","Modo demonstração: configure o endpoint pra gravar e corrigir.");$("comp"+B.id).innerHTML=compTexto(env);mostraCorrecao(B,env.itens);return}
-  var btn=document.querySelector('[data-env="'+B.id+'"]');btn.disabled=true;
+  var sig=assinatura(B),env0=S.envios[B.id];
+  if(env0&&env0.sig===sig){fb(box,"info","Nada mudou desde o último envio. Mudar só pontuação, acento ou maiúscula não conta.");estadoBotao(B);return}
+  if((ESPERA[B.id]||0)>Date.now()){estadoBotao(B);return}
+  if(!online()){var env={hora:agora(),comprovante:"DEMO",sig:sig,itens:{}};B.itens.forEach(function(it){env.itens[it.id]={ok:null,explicacao:"Modo demonstração: sem correção."}});
+    S.envios[B.id]=env;salvar();fb(box,"info","Modo demonstração: configure o endpoint pra gravar e corrigir.");$("comp"+B.id).innerHTML=compTexto(env);mostraCorrecao(B,env.itens);ESPERA[B.id]=Date.now()+PAUSA_MS;estadoBotao(B);return}
+  var btn=document.querySelector('[data-env="'+B.id+'"]');btn.disabled=true;btn.dataset.enviando="1";btn.textContent="Enviando...";
   fb(box,"info",B.itens.some(function(i){return i.tipo==="aberta"})?"Enviando e lendo a resposta aberta (pode levar uns segundos)...":"Enviando...");
   var resp={};B.itens.forEach(function(it){resp[it.id]=S.resp[it.id]||""});
   var corpo={acao:"envio",aula:CONFIG.aula,nome:S.nome,codigo:S.codigo,bloco:B.id,respostas:resp,navegador:navigator.userAgent.slice(0,120)};
+  var solta=function(){delete btn.dataset.enviando;estadoBotao(B)};
   (function tenta(n){
     post(corpo).then(function(j){
+      if(j&&!j.ok&&j.erro==="espera"){ESPERA[B.id]=Date.now()+1000*(j.segundos||15);solta();fb(box,"info","Calma: espera "+(j.segundos||15)+" s pra enviar de novo.");return}
       if(!j||!j.ok){if(n<2&&(!j||/limite|ocupado|Exception|timeout/i.test(j.erro||"")))return setTimeout(function(){tenta(n+1)},2500+2000*n);
-        btn.disabled=false;fb(box,"erro",j&&j.erro==="codigo"?"Identificação recusada. Sai e entra de novo com nome e código.":"Falhou: "+esc((j&&j.erro)||"?")+". Tenta de novo.");return}
-      btn.disabled=false;var env={hora:agora(),comprovante:j.comprovante,acertos:j.acertos,total:j.total,itens:j.itens};S.envios[B.id]=env;salvar();
-      fb(box,"ok","Gravado.");$("comp"+B.id).innerHTML=compTexto(env);$("rede").textContent="último envio às "+env.hora;mostraCorrecao(B,j.itens||{});
-    }).catch(function(){if(n<2)return setTimeout(function(){tenta(n+1)},3000);btn.disabled=false;fb(box,"erro","Sem contato com o servidor. Tenta de novo.")});
+        solta();fb(box,"erro",j&&j.erro==="codigo"?"Identificação recusada. Sai e entra de novo com nome e código.":"Falhou: "+esc((j&&j.erro)||"?")+". Tenta de novo.");return}
+      var env={hora:j.repetido&&env0?env0.hora:agora(),comprovante:j.comprovante,acertos:j.acertos,total:j.total,itens:j.itens,sig:sig};S.envios[B.id]=env;salvar();
+      ESPERA[B.id]=Date.now()+PAUSA_MS;solta();
+      fb(box,j.repetido?"info":"ok",j.repetido?"Nada mudou desde o seu último envio: mantive a correção.":"Gravado.");
+      $("comp"+B.id).innerHTML=compTexto(env);$("rede").textContent="último envio às "+env.hora;mostraCorrecao(B,j.itens||{});
+    }).catch(function(){if(n<2)return setTimeout(function(){tenta(n+1)},3000);solta();fb(box,"erro","Sem contato com o servidor. Tenta de novo.")});
   })(0);
 }
 if(!online())$("rede").textContent="modo demonstração";
