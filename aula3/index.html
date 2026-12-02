@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aula 3: Django REST Framework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: aula de laboratório, direta, cada slide é uma coisa só
+IDEA: o terminal e o editor do aluno, projetados no telão
+PICTURE: terminais que digitam, simuladores e quizzes no lugar de bullets
+COLOUR and TYPE: identidade EJEM (marinho, vermelho, dourado, cinza claro), Oswald + Inter + JetBrains Mono
+LAYOUT: palco 16:9 fixo de 1600x900 escalado pra tela, rodapé com bloco e progresso
+*/
+:root{--navy:#0F1B2A;--navy2:#22303F;--red:#A91B2E;--red2:#C8283F;--gold:#C49A4A;--bg:#F1F1F1;--ink:#0F1B2A;--mut:#5B6573;--pink:#F8E5E8;--ok:#1F8A5B;--okbg:#E2F3EA;--bad:#B3261E;--term:#0B1320}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#070b12;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;background:var(--bg)}
+.slide{position:absolute;inset:0;display:none;padding:64px 96px 90px;background:var(--bg)}
+.slide.on{display:flex;flex-direction:column;justify-content:center;animation:in .35s ease}
+.slide>.kick,.slide>.cp{align-self:flex-start}
+@keyframes in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.f{transition:none!important}}
+.dark{background:linear-gradient(135deg,#0B1522,#26333F);color:#fff}
+.redbg{background:var(--red);color:#fff}
+.kick{font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--red);padding-bottom:10px;position:relative;display:inline-block}
+.kick::after{content:"";position:absolute;left:0;bottom:0;width:56px;height:4px;background:var(--red)}
+.dark .kick{color:var(--gold)}.dark .kick::after{background:var(--gold)}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;margin:0;line-height:1.05}
+h2{font-size:62px;text-transform:uppercase;margin:12px 0 30px;font-weight:700}
+h3{font-size:30px;font-weight:600}
+p,li{font-size:25px;line-height:1.45;margin:0}
+.lead{font-size:28px;color:var(--mut);max-width:1150px}
+.dark .lead{color:#c9d2dc}
+code,.mono{font-family:"JetBrains Mono",monospace}
+p code,li code,td code,.card code,.tip code{background:#e3e5e9;padding:1px 8px;border-radius:6px;font-size:.88em}
+.dark p code,.dark li code{background:#ffffff1f}
+.row{display:flex;gap:32px;align-items:stretch}
+.col{flex:1}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.card{background:#fff;border-radius:16px;padding:28px 30px;box-shadow:0 2px 0 #0000000d,0 10px 30px #0f1b2a12}
+.card.navy{background:var(--navy);color:#fff}.card.red{background:var(--red);color:#fff}.card.gold{background:var(--gold);color:var(--navy)}
+.card .lab{font:700 14px Inter;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-bottom:10px}
+.card h3{margin-bottom:10px}
+.note{background:var(--pink);border-left:8px solid var(--red);border-radius:0 12px 12px 0;padding:20px 28px;font-size:25px;font-weight:600}
+.note.gold{background:#f6eedf;border-color:var(--gold)}
+.note.ok{background:var(--okbg);border-color:var(--ok)}
+.dark .note{background:#ffffff14;color:#fff}
+.badge{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;font:700 22px Inter;flex:none}
+.badge.n{background:var(--navy);color:#fff}.badge.g{background:var(--gold);color:var(--navy)}
+/* fragments */
+.f{opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}
+.f.v{opacity:1;transform:none}
+/* terminal */
+.term{background:var(--term);border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #0006;color:#dfe6ee;font:21px/1.5 "JetBrains Mono",monospace}
+.term .bar{background:#1a2433;padding:10px 16px;display:flex;align-items:center;gap:8px;font:600 14px Inter;color:#8d9aab}
+.term .bar i{width:13px;height:13px;border-radius:50%;background:#ff5f57}.term .bar i:nth-child(2){background:#febc2e}.term .bar i:nth-child(3){background:#28c840;margin-right:10px}
+.term .body{padding:18px 22px;white-space:pre-wrap}
+.cmd .p{color:#6fd39c}.cmd .p.v{color:#e5c07b}
+.cmd .t{color:#fff}
+.cmd .o{display:none;color:#9fb0c3;margin:2px 0 10px}
+.cmd.done .o{display:block}
+.cmd:not(.done) .t::after{content:"";display:inline-block;width:11px;height:22px;background:#fff;vertical-align:-4px;margin-left:2px;animation:blink 1s steps(1) infinite}
+.cmd.v:not(.done) .t::after{display:inline-block}
+.cmd:not(.v) .t::after{display:none}
+@keyframes blink{50%{opacity:0}}
+.cm{color:#6b7a8c}
+.hl{color:#e5c07b}.gr{color:#6fd39c}.rd{color:#ff7b72}.bl{color:#79b8ff}
+/* code */
+pre.code{margin:0;background:var(--term);color:#dfe6ee;border-radius:14px;padding:22px 26px;font:20px/1.55 "JetBrains Mono",monospace;white-space:pre;overflow:hidden}
+.k{color:#ff7b72}.s{color:#e5c07b}.c{color:#6b7a8c}.fn{color:#79b8ff}.n{color:#d2a8ff}
+pre .line{display:block;border-radius:6px;margin:0 -10px;padding:0 10px}
+pre .line.f:not(.v){display:none}
+pre .add{background:#1f8a5b33}
+pre .del{background:#b3261e33;text-decoration:line-through;text-decoration-color:#ff7b72}
+/* quiz */
+.quiz .q{font:600 30px/1.3 Inter;margin-bottom:24px;max-width:1300px}
+.quiz .ops{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.quiz button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:18px 22px;font:500 23px/1.35 Inter;display:flex;gap:16px;align-items:center;transition:.2s}
+.quiz button:hover{border-color:var(--navy)}
+.quiz button b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--navy);color:#fff;flex:none;font-size:20px}
+.quiz button.right{border-color:var(--ok);background:var(--okbg)}.quiz button.right b{background:var(--ok)}
+.quiz button.wrong{border-color:var(--bad);background:#fbe9e7}.quiz button.wrong b{background:var(--bad)}
+.quiz .exp{display:none;margin-top:22px}
+.quiz.done .exp{display:block}
+.quiz.small .q{font-size:25px;margin-bottom:16px}.quiz.small .ops{grid-template-columns:1fr;gap:10px}.quiz.small button{font-size:20px;padding:12px 16px}
+.cp{display:inline-flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:999px;padding:8px 20px 8px 8px;font:600 18px Inter;margin-bottom:6px}
+.cp span{background:var(--gold);color:var(--navy);border-radius:999px;padding:4px 14px;font-weight:700}
+/* buttons */
+.btn{all:unset;cursor:pointer;background:var(--navy);color:#fff;font:600 20px Inter;padding:12px 22px;border-radius:12px;display:inline-flex;align-items:center;gap:10px}
+.btn:hover{background:var(--red)}
+.btn.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.btn.red{background:var(--red)}.btn.gold{background:var(--gold);color:var(--navy)}
+.btn:focus-visible,.quiz button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+/* footer */
+.foot{position:absolute;left:96px;right:96px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font:600 15px Inter;color:#8a929c;z-index:5;pointer-events:none}
+.foot .nav{pointer-events:auto;display:flex;gap:8px;align-items:center}
+.foot button{all:unset;cursor:pointer;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:#0f1b2a14;font-size:20px;color:inherit}
+.foot button:hover{background:#0f1b2a30}
+.stage[data-th=dark] .foot,.stage[data-th=redbg] .foot{color:#ffffffa0}
+.stage[data-th=dark] .foot button,.stage[data-th=redbg] .foot button{background:#ffffff1c}
+.prog{position:absolute;left:0;bottom:0;height:6px;background:var(--red);transition:width .3s;z-index:6}
+.stage[data-th=redbg] .prog{background:var(--gold)}
+.notes{position:absolute;left:96px;right:96px;bottom:72px;background:#0f1b2aee;color:#fff;border-radius:14px;padding:20px 26px;font:500 21px/1.45 Inter;z-index:7;display:none}
+.notes.on{display:block}
+.notes b{color:var(--gold)}
+/* section divider */
+.sec{display:flex;align-items:center;height:100%;padding:0 0 0 40px}
+.sec .num{font:700 220px Oswald,Impact,sans-serif;line-height:.8;color:#ffffff22;margin-right:40px}
+.sec h1{font-size:120px;text-transform:uppercase}
+.sec .tm{font:600 26px Inter;color:#ffffffc0;margin-top:14px}
+.rail{position:absolute;left:44px;top:60px;bottom:60px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font:700 14px Inter;letter-spacing:.12em;color:var(--gold)}
+.rail span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.rail i{flex:1;width:2px;background:#ffffff40;margin:16px 0}
+.logo{position:absolute;right:120px;top:50%;transform:translateY(-50%);width:380px}
+/* misc widgets */
+.tree{font:21px/1.5 "JetBrains Mono",monospace;background:#fff;border-radius:14px;padding:22px 26px;white-space:pre;box-shadow:0 10px 30px #0f1b2a12}
+.tree .dir{color:var(--red);font-weight:600}
+.tree .hot{cursor:pointer;border-radius:6px;padding:0 6px;margin:0 -6px}
+.tree .hot:hover,.tree .hot.sel{background:var(--gold);color:var(--navy)}
+.hot2{display:inline-block;cursor:pointer;border-radius:6px;outline:2px dashed #e5c07b88;outline-offset:1px}
+.hot2:hover,.hot2.sel{background:#e5c07b33;outline-style:solid}
+.tip{background:#fff;border-radius:16px;padding:26px 30px;box-shadow:0 10px 30px #0f1b2a12;font-size:24px;line-height:1.45;min-height:170px}
+.tip h3{color:var(--red);margin-bottom:8px}
+.counter{display:flex;align-items:center;gap:18px}
+.counter .val{font:700 64px Oswald,Impact,sans-serif;width:90px;text-align:center;color:var(--red)}
+.counter button{all:unset;cursor:pointer;width:52px;height:52px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 28px Inter}
+.counter button:hover{background:var(--red)}
+.flow{display:flex;align-items:center;gap:14px}
+.flow .st{flex:1;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:16px;text-align:center;font:600 21px Inter;transition:.25s}
+.flow .st small{display:block;font:500 16px Inter;color:var(--mut);margin-top:4px}
+.flow .st.on{border-color:var(--red);background:var(--pink);transform:translateY(-6px)}
+.flow .st.past{border-color:var(--navy)}
+.flow .ar{font:700 30px Inter;color:#b5bcc5}
+.zone{background:#fff;border:3px dashed #c6ccd3;border-radius:16px;padding:18px;min-height:330px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px;transition:.2s}
+.zone.over{border-color:var(--red);background:var(--pink)}
+.zone h3{width:100%;margin-bottom:4px}
+.chip{background:var(--navy);color:#fff;font:600 20px "JetBrains Mono",monospace;padding:10px 16px;border-radius:10px;cursor:grab;user-select:none;border:3px solid transparent}
+.chip.sel{border-color:var(--gold)}
+.chip.right{background:var(--ok)}.chip.wrong{background:var(--bad)}
+.pool{display:flex;flex-wrap:wrap;gap:12px;min-height:60px;margin-bottom:22px}
+.browser{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #0f1b2a22}
+.browser .url{background:#e6e9ee;padding:14px 18px;font:500 22px "JetBrains Mono",monospace;display:flex;gap:12px;align-items:center}
+.browser .url span{background:#fff;border-radius:999px;padding:6px 18px;flex:1}
+.browser .pg{padding:30px;font-size:24px;min-height:300px}
+.log{background:var(--term);color:#9fb0c3;border-radius:14px;padding:16px 20px;font:18px/1.6 "JetBrains Mono",monospace;height:330px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.log .e{color:#6fd39c}.log .r{color:#dfe6ee}.log .x{color:#ff7b72}
+.seg{display:flex;gap:10px;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;font:600 22px "JetBrains Mono",monospace;padding:10px 18px;border-radius:10px;background:#fff;border:3px solid #dde1e6}
+.seg button.on{border-color:var(--red);background:var(--pink)}
+.err{background:#fff;border-top:8px solid var(--bad);border-radius:14px;padding:24px 28px;box-shadow:0 14px 40px #0f1b2a22}
+.err h3{color:var(--bad);font:700 24px Inter;margin-bottom:10px}
+.err pre{margin:0;font:19px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;color:#3a2a2a}
+.big{font:700 96px Oswald,Impact,sans-serif;color:var(--red);line-height:1}
+.stat{font:600 20px Inter;color:var(--mut)}
+table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;border-radius:14px;overflow:hidden}
+.tb td,.tb th{padding:14px 20px;border-bottom:1px solid #e6e9ee;text-align:left}
+.tb th{background:var(--navy);color:#fff;font:600 18px Inter;letter-spacing:.04em;text-transform:uppercase}
+.tb tr.on td{background:var(--pink)}
+.check label{display:flex;gap:16px;align-items:flex-start;font-size:23px;line-height:1.4;padding:12px 0;border-bottom:1px solid #e3e6ea;cursor:pointer}
+.check input{width:26px;height:26px;accent-color:var(--red);margin-top:3px;flex:none}
+.check input:checked+span{color:var(--mut);text-decoration:line-through}
+.tag{display:inline-block;font:700 14px Inter;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:6px;background:var(--navy);color:#fff;margin-right:8px;vertical-align:3px}
+.tag.n{background:#000}.tag.d{background:var(--red)}
+.arch{position:relative;height:420px}
+.arch .nd{position:absolute;width:230px;height:112px;background:#ffffff12;border:3px solid #ffffff30;border-radius:16px;padding:14px 16px;transition:.25s}
+.arch .nd b{display:block;font:600 24px Oswald,Impact,sans-serif;letter-spacing:.02em}
+.arch .nd small{font:500 16px Inter;color:#b9c4cf}
+.arch .nd.on{background:var(--red);border-color:#fff;transform:translateY(-6px);box-shadow:0 12px 30px #0008}
+.arch .nd.ext{border-style:dashed}
+.arch svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.aulas{display:flex;gap:10px;margin-top:8px}
+.aulas button{all:unset;cursor:pointer;font:600 19px Inter;color:#fff;padding:10px 16px;border-radius:10px;background:#ffffff18;border:2px solid #ffffff30}
+.aulas button.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.mem{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:20px}
+.mem div{background:#fff;border-radius:14px;padding:16px 20px;text-align:center;font:600 18px Inter;color:var(--mut)}
+.mem b{display:block;font:700 60px Oswald,Impact,sans-serif;color:var(--navy)}
+.mem div.flash{animation:fl .5s}
+@keyframes fl{from{background:#f6eedf}to{background:#fff}}
+.nest{border:3px solid var(--navy);border-radius:16px;padding:18px 22px;font:600 22px Inter}
+.nest .nest{margin-top:14px;border-color:var(--red)}
+.nest .nest .nest{border-color:var(--gold);background:#fff}
+.hand{font:600 24px Inter;display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:16px 24px;margin-bottom:14px}
+.cpu{height:22px;background:#e3e6ea;border-radius:999px;overflow:hidden;margin:14px 0}
+.cpu i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--bad));transition:width .1s}
+.timer{font:700 120px Oswald,Impact,sans-serif;color:var(--red);text-align:center;line-height:1}
+.qm{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--navy);font:700 40px Oswald,Impact,sans-serif;margin-right:18px;vertical-align:middle}
+/* ===== aula 2: widgets novos ===== */
+.mer{position:relative;width:1408px;height:560px}
+.mer svg{position:absolute;inset:0;width:100%;height:100%}
+.mer .ent rect.hd{fill:var(--navy)}
+.mer .ent rect.bd{fill:#fff;stroke:#c6ccd3;stroke-width:2}
+.mer .ent text{font:500 17px "JetBrains Mono",monospace;fill:var(--ink)}
+.mer .ent text.tt{font:700 21px Oswald,Impact,sans-serif;fill:#fff;letter-spacing:.02em}
+.mer .ent text.pk{font-weight:700;fill:var(--red)}
+.mer .ent text.fk{fill:#2A5FA8}
+.mer .ent text.cm{fill:var(--gold);font-weight:700}
+.mer .ent.fato rect.hd{fill:var(--red)}
+.mer .ent.fato rect.bd{stroke:var(--red);stroke-width:3}
+.mer .ed line,.mer .ed path{stroke:var(--navy);stroke-width:3;fill:none}
+.mer .ed .opt{stroke-dasharray:8 6}
+.mer .ed text{font:700 18px Inter;fill:var(--red)}
+.mer .f{transition:opacity .35s}
+.leg{display:flex;gap:26px;font:600 18px Inter;color:var(--mut);margin-top:6px}
+.leg span b{font-family:"JetBrains Mono",monospace}
+/* perguntas x recursos */
+.qlist{display:grid;gap:12px}
+.qlist button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:14px 20px;font:600 22px Inter;transition:.2s}
+.qlist button:hover{border-color:var(--navy)}
+.qlist button.on{border-color:var(--red);background:var(--pink)}
+.res{display:flex;flex-wrap:wrap;gap:12px}
+.res span{font:600 21px "JetBrains Mono",monospace;background:#fff;border:3px solid #dde1e6;border-radius:10px;padding:10px 16px;color:#9aa3ad;transition:.25s}
+.res span.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* json com hotspots */
+.json{background:var(--term);color:#dfe6ee;border-radius:0 0 14px 14px;padding:18px 24px;font:18px/1.5 "JetBrains Mono",monospace;white-space:pre;margin:0}
+.json .k2{color:#79b8ff}.json .s{color:#e5c07b}.json .n{color:#d2a8ff}
+.json .hot2{outline-color:#e5c07b66}
+/* sincronização crm_id */
+.sync{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.sync table{width:100%;border-collapse:collapse;font:500 19px "JetBrains Mono",monospace}
+.sync th{background:var(--navy);color:#fff;font:600 15px Inter;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:10px 14px}
+.sync td{padding:8px 14px;border-bottom:1px solid #eef0f3}
+.sync tr.dup td{background:#fbe9e7;color:var(--bad)}
+.sync tr.upd td{background:#f6eedf}
+.sync tr.new td{animation:fl .6s}
+.sync .wrap{max-height:396px;overflow:hidden}
+/* estrela */
+.star{position:relative;width:1408px;height:520px}
+.star svg{position:absolute;inset:0;width:100%;height:100%}
+.star svg line{stroke:#c6ccd3;stroke-width:4;transition:.25s}
+.star svg line.on{stroke:var(--red);stroke-width:6}
+.star .nd{position:absolute;width:250px;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:12px 16px;text-align:center;transition:.25s;transform:translate(-50%,-50%)}
+.star .nd b{display:block;font:700 26px Oswald,Impact,sans-serif}
+.star .nd small{font:500 16px "JetBrains Mono",monospace;color:var(--mut)}
+.star .nd.on{border-color:var(--red);background:var(--pink);transform:translate(-50%,-56%)}
+.star .nd.fato{background:var(--red);border-color:var(--red);color:#fff;width:300px}
+.star .nd.fato small{color:#ffd9de}
+/* menu do supabase */
+.sbm{background:#1c1c1c;border-radius:14px;padding:16px;display:grid;gap:6px;align-content:start}
+.sbm button{all:unset;cursor:pointer;color:#bbb;font:500 21px Inter;padding:12px 16px;border-radius:8px;display:flex;gap:12px;align-items:center}
+.sbm button:hover{background:#2a2a2a;color:#fff}
+.sbm button.on{background:#2a2a2a;color:#3ECF8E}
+.sbm .ttl{color:#3ECF8E;font:700 18px Inter;letter-spacing:.06em;text-transform:uppercase;padding:6px 16px 12px}
+/* simulador RLS */
+.rls{display:grid;grid-template-columns:430px 1fr;gap:30px}
+.ctl{display:grid;gap:16px;align-content:start}
+.ctl .lb{font:700 14px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.ctl .seg button{font-size:18px;padding:8px 14px}
+.rows{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.rows table{width:100%;border-collapse:collapse;font:500 19px "JetBrains Mono",monospace}
+.rows th{background:var(--navy);color:#fff;font:600 15px Inter;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:10px 14px}
+.rows td{padding:8px 14px;border-bottom:1px solid #eef0f3}
+.rows .vazio{padding:30px;text-align:center;font:600 24px "JetBrains Mono",monospace;color:var(--mut)}
+.verdict{border-radius:12px;padding:14px 20px;font:700 22px Inter;margin-top:14px}
+.verdict.bad{background:#fbe9e7;color:var(--bad)}
+.verdict.ok{background:var(--okbg);color:var(--ok)}
+.verdict.neu{background:#e9edf2;color:var(--navy)}
+.curl{background:var(--term);color:#dfe6ee;border-radius:14px;padding:14px 20px;font:16px/1.5 "JetBrains Mono",monospace;white-space:pre;margin-bottom:14px}
+/* checkpoint da ficha */
+.ckp{display:grid;grid-template-columns:1fr 560px;gap:40px;align-items:start}
+.code-big{font:700 56px "JetBrains Mono",monospace;letter-spacing:.12em;color:var(--red);line-height:1;margin:4px 0 22px}
+.ckp h3.lib{font-size:44px;margin:8px 0 6px}
+.items{display:grid;gap:10px}
+.items div{background:#fff;border-radius:12px;padding:12px 18px;font:500 21px Inter;display:flex;gap:14px;align-items:center}
+.items div b{font:700 18px "JetBrains Mono",monospace;color:var(--red);flex:none}
+.painel{background:#fff;border-radius:16px;padding:22px 26px;box-shadow:0 10px 30px #0f1b2a12;min-height:420px}
+.painel .tp{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.painel .tp h3{font-size:26px}
+.painel .n{font:700 64px Oswald,Impact,sans-serif;color:var(--navy);line-height:1}
+.painel .bar{margin:12px 0}
+.painel .bar .l{display:flex;justify-content:space-between;font:600 18px Inter;margin-bottom:5px}
+.painel .bar .t{height:20px;background:#e9edf2;border-radius:999px;overflow:hidden}
+.painel .bar .t i{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .5s}
+.painel .bar.mid .t i{background:var(--gold)}
+.painel .bar.low .t i{background:var(--bad)}
+.painel .msg{font:500 17px Inter;color:var(--mut);margin-top:10px}
+.qr{background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 30px #0f1b2a12;display:grid;place-items:center}
+.qr img{width:300px;height:300px;image-rendering:pixelated}
+.url-big{font:700 30px "JetBrains Mono",monospace;color:var(--navy);word-break:break-all}
+
+/* ===== aula 3: widgets novos ===== */
+.sc{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.sc button{all:unset;cursor:pointer;text-align:center;font:700 40px "JetBrains Mono",monospace;padding:16px 0;border-radius:14px;background:#fff;border:3px solid #dde1e6;transition:.2s}
+.sc button.c2{color:var(--ok)}.sc button.c4{color:#9a7429}.sc button.c5{color:var(--bad)}
+.sc button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.sc button:focus-visible,.seg button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.log .w{color:#e5c07b}
+.mem b{font-size:52px}
+.json .bad{color:#ff7b72}.json .ok2{color:#6fd39c}
+#dupT tr.can td{background:var(--okbg)}
+#dupT tr.gem td{background:#f6eedf}
+
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+<!-- CAPA -->
+<section class="slide" style="padding:0" data-b="Abertura">
+  <div style="position:absolute;inset:0 auto 0 0;width:640px;background:linear-gradient(160deg,#0B1522,#2B3846)">
+    <svg viewBox="0 0 200 220" style="position:absolute;left:120px;top:250px;width:400px" aria-label="Logo EJEM"><g fill="#A91B2E"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+  </div>
+  <div style="position:absolute;left:740px;right:90px;top:270px">
+    <div class="kick">Trilha de aprofundamento · Tecnologia EJEM</div>
+    <h1 style="font-size:110px;color:var(--red);margin-top:26px;text-transform:uppercase">Aula 3</h1>
+    <h1 style="font-size:88px;text-transform:uppercase">Django REST Framework</h1>
+    <div style="height:4px;background:var(--gold);margin:30px 0 24px;width:100%"></div>
+    <p style="font-size:30px;font-weight:600">O Django vira dono do schema e puxa o CRM inteiro</p>
+    <p style="font-size:22px;color:var(--mut);margin-top:12px">Use → e ← pra navegar · F tela cheia · N notas</p>
+  </div>
+</section>
+
+<!-- ROTEIRO -->
+<section class="slide" data-notes="Aula de back puro. Avisa logo no começo: hoje todo mundo sai com 15 mil pedidos no próprio Supabase. Acorda a API do CRM (abre /api/v1/health/) antes de começar, senão a primeira demo trava 1 minuto.">
+  <div class="kick">Hoje</div>
+  <h2>Como vai ser</h2>
+  <div class="row" style="gap:60px">
+    <div class="col" style="flex:1.3">
+      <div style="display:grid;gap:14px">
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">1</span>Introdução ao DRF</span><span class="stat">6 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">2</span>Django conectado no Supabase</span><span class="stat">9 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">3</span>Serializers e ViewSets</span><span class="stat">6 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">4</span>Sincronização com o CRM</span><span class="stat">15 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">5</span>Health check e RLS</span><span class="stat">4 min</span></div>
+        <div class="hand" style="margin:0;background:var(--navy);color:#fff"><span><span class="badge g" style="margin-right:18px">6</span>Exercício: a API do BI</span><span class="stat" style="color:#c9d2dc">o resto</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <h3 style="margin-bottom:22px">Legenda</h3>
+      <div style="display:grid;gap:20px">
+        <div class="row" style="gap:18px;align-items:center"><span class="badge n mono">$</span><p>Faz junto no seu PC</p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge g">?</span><p>Pergunta pra turma: <b>responde antes</b></p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge">!</span><p>Demo que <b>quebra de propósito</b></p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge" style="background:var(--ok)">✓</span><p>Checkpoint: <b>bloco novo na ficha</b></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FICHA -->
+<section class="slide" data-notes="Mesmo nome e mesmo código da aula 2. Quem perdeu o código: você acha na aba Pessoas da planilha.">
+  <div class="kick">Ficha da aula</div>
+  <h2>Abre no celular ou no PC</h2>
+  <div class="row" style="gap:50px;align-items:center">
+    <div class="col">
+      <div class="url-big" id="fichaUrl" style="font-size:40px;background:#fff;border-radius:16px;padding:24px 30px;box-shadow:0 10px 30px #0f1b2a12"></div>
+      <div style="display:grid;gap:16px;margin-top:30px">
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">1</span><p>Entra com o <b>mesmo nome e código</b> da aula 2</p></div>
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">2</span><p>Cada bloco <b>abre sozinho</b> no checkpoint. Não abriu? Tem um código no slide</p></div>
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">3</span><p><b>Enviar</b> grava e corrige. Só dá pra reenviar se você <b>mudou</b> alguma resposta</p></div>
+      </div>
+      <div class="note gold" style="margin-top:26px;font-size:22px">A aberta é lida por uma IA, que mostra o trecho da sua resposta que ela usou pra decidir. Quem avalia de verdade sou eu.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ONDE PARAMOS -->
+<section class="slide" data-notes="Retoma o fluxo dos dados da aula 2. Hoje a gente faz as duas caixas do meio. O protótipo da aula 2 vai pro lixo: o que fica é o MER e o SQL das policies.">
+  <div class="kick">Onde a gente parou</div>
+  <h2>Hoje o BI ganha um back de verdade</h2>
+  <div class="flow">
+    <div class="st past">API do CRM<small>fonte, só leitura</small></div><div class="ar">→</div>
+    <div class="st on">Sincronização<small>ETL · hoje</small></div><div class="ar">→</div>
+    <div class="st on">Supabase<small>agora pelo Django · hoje</small></div><div class="ar">→</div>
+    <div class="st">Indicadores<small>DRF · aula 4</small></div><div class="ar">→</div>
+    <div class="st">Dashboard<small>Next · aula 4</small></div>
+  </div>
+  <div class="g2" style="margin-top:34px">
+    <div class="card"><div class="lab" style="color:var(--mut)">A aula 2 deixou</div><p style="font-size:22px">MER do BI · protótipo das tabelas feito na mão · RLS por papel testado com Ana e Bruno</p></div>
+    <div class="card navy"><div class="lab" style="color:var(--gold)">Hoje sai</div><p style="font-size:22px;color:#dfe6ee">Django + DRF em <code style="background:#ffffff1f">backend/</code> · tabelas por migration · <b>15 mil pedidos</b> carregados · <code style="background:#ffffff1f">/api/health/</code> · endpoints de leitura</p></div>
+  </div>
+  <div class="note f" style="margin-top:26px">O protótipo da aula 2 vai pro lixo hoje. O que fica é o <b>MER</b> e o <b>SQL das policies</b>.</div>
+</section>
+
+<!-- DIVIDER 1 -->
+<section class="slide redbg" data-b="DRF · 6 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">01</div><div><h1>DRF</h1><div class="tm">6 min · por que uma API e como o DRF monta uma</div></div></div>
+  <svg class="logo" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- POR QUE API -->
+<section class="slide" data-notes="A API do CRM que eles leram na aula 2 é exatamente isso: a Aurora expõe os dados e quem quiser consome. Hoje a gente faz a nossa. O ponto é: o back não sabe nem quer saber quem desenha a tela.">
+  <div class="kick">Por que uma API</div>
+  <h2>Um back, vários clientes</h2>
+  <div class="row" style="gap:40px;align-items:center">
+    <div class="col" style="flex:1.2">
+      <div class="g3" style="gap:18px">
+        <div class="card f" style="text-align:center"><div class="lab" style="color:var(--red)">Web</div><h3>Dashboard</h3><p style="font-size:19px">Next · aula 4</p></div>
+        <div class="card f" style="text-align:center"><div class="lab" style="color:var(--red)">Mobile</div><h3>App</h3><p style="font-size:19px">mesmo back, sem mudar nada</p></div>
+        <div class="card f" style="text-align:center"><div class="lab" style="color:var(--red)">Integração</div><h3>Outro sistema</h3><p style="font-size:19px">planilha, ERP, script</p></div>
+      </div>
+      <div style="text-align:center;font:700 40px Inter;color:#b5bcc5;margin:14px 0">↓ JSON ↓</div>
+      <div class="card navy" style="text-align:center"><h3>API do BI · DRF</h3><p style="font-size:20px;color:#c9d2dc">regras, permissões, cálculo dos indicadores</p></div>
+    </div>
+    <div class="col">
+      <div class="note">A <b>API do CRM</b> que vocês leram na aula 2 é isso: a Aurora expõe os dados e a gente consome.</div>
+      <div class="note gold f" style="margin-top:20px">Hoje a gente faz a <b>nossa</b>. O back não sabe quem desenha a tela, e nem precisa saber.</div>
+    </div>
+  </div>
+</section>
+
+<!-- REST -->
+<section class="slide" data-notes="Dois minutos, sem aprofundar. Clica nos códigos que vão aparecer HOJE: 401 (api_key errada), 429 (limite do CRM) e 503 (health check). O 403 é a aula 5.">
+  <div class="kick">REST em 2 minutos</div>
+  <h2>Recurso + verbo + status</h2>
+  <div class="row" style="gap:40px">
+    <div class="col" style="flex:1.05">
+      <table class="tb" style="font-size:21px">
+        <tr><th>Request</th><th>O que faz</th></tr>
+        <tr><td><code>GET /api/pedidos/</code></td><td>lista (paginada)</td></tr>
+        <tr><td><code>GET /api/pedidos/&lt;id&gt;/</code></td><td>um pedido</td></tr>
+        <tr><td><code>POST /api/pedidos/</code></td><td>cria</td></tr>
+        <tr><td><code>PUT · PATCH</code></td><td>atualiza</td></tr>
+        <tr><td><code>DELETE</code></td><td>apaga</td></tr>
+      </table>
+      <div class="note gold f" style="margin-top:20px;font-size:21px">No BI, a API só tem <b>GET</b>. Quem escreve no banco é a sincronização, não o usuário.</div>
+    </div>
+    <div class="col">
+      <div class="sc" id="scGrid">
+        <button data-c="200" class="c2">200</button><button data-c="201" class="c2">201</button><button data-c="400" class="c4">400</button>
+        <button data-c="401" class="c4">401</button><button data-c="403" class="c4">403</button><button data-c="404" class="c4">404</button>
+        <button data-c="429" class="c4">429</button><button data-c="500" class="c5">500</button><button data-c="503" class="c5">503</button>
+      </div>
+      <div class="tip" id="scTip" style="margin-top:18px;min-height:180px"><p style="color:var(--mut)">Clica num código: onde ele aparece na trilha.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- INSTALACAO -->
+<section class="slide" data-notes="Todo mundo junto, no repositório que saiu do template. psycopg é o driver do Postgres (versão 3). requests é pra chamar a API do CRM. Dois apps: crm (models e sincronização) e core (health check). O app kpis chega na aula 4.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Faz junto</div>
+  <h2 style="margin-bottom:22px">Projeto em <code style="font-size:.8em">backend/</code></h2>
+  <div class="row" style="gap:30px">
+    <div class="term" style="flex:1.55;font-size:19px"><div class="bar"><i></i><i></i><i></i>bi-aurora/backend</div><div class="body"><div class="f cmd"><span class="p">$</span> <span class="t" data-t="python -m venv .venv && source .venv/bin/activate"></span><div class="o"><span class="cm"># Windows: .venv\Scripts\activate</span></div></div><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t='pip install django djangorestframework django-environ "psycopg[binary]" requests'></span><div class="o">Successfully installed django djangorestframework django-environ psycopg requests ...</div></div><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="pip freeze > requirements.txt"></span><div class="o"></div></div><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="django-admin startproject config ."></span><div class="o"></div></div><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="python manage.py startapp crm && python manage.py startapp core"></span><div class="o">config  core  crm  manage.py  requirements.txt</div></div></div></div>
+    <div class="col" style="display:grid;gap:16px;align-content:start">
+<pre class="code" style="font-size:19px"><span class="c"># config/settings.py</span>
+INSTALLED_APPS = [
+    ...
+    <span class="s">"rest_framework"</span>,
+    <span class="s">"crm"</span>,   <span class="c"># models + sincronização</span>
+    <span class="s">"core"</span>,  <span class="c"># health check</span>
+]</pre>
+      <div class="note gold f" style="font-size:20px">Apps por domínio. O <code>kpis</code> entra na aula 4.</div>
+    </div>
+  </div>
+</section>
+
+<!-- APIVIEW x VIEWSET -->
+<section class="slide" data-notes="APIView é a view clássica: você escreve cada método. ViewSet junta lista e detalhe, e o Router gera as URLs. ReadOnlyModelViewSet só tem GET. Pro health check e pros KPIs (aula 4) a gente usa APIView, porque não são CRUD de model.">
+  <div class="kick">Dois jeitos de fazer a mesma lista</div>
+  <h2 style="margin-bottom:22px">APIView ou ViewSet?</h2>
+  <div class="g2" style="gap:30px">
+    <div>
+      <div class="lab" style="font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:10px">APIView · controle total</div>
+<pre class="code" style="font-size:18px"><span class="k">class</span> <span class="fn">PedidoLista</span>(APIView):
+    <span class="k">def</span> <span class="fn">get</span>(self, request):
+        qs = Pedido.objects.all()
+        dados = PedidoSerializer(qs, many=<span class="k">True</span>).data
+        <span class="k">return</span> Response(dados)
+
+<span class="c"># + view de detalhe, + urls na mão,</span>
+<span class="c"># + paginação na mão...</span></pre>
+      <p class="f" style="font-size:21px;margin-top:14px">Use pra coisa que <b>não é CRUD</b>: health check, KPIs.</p>
+    </div>
+    <div>
+      <div class="lab" style="font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin-bottom:10px">ReadOnlyModelViewSet · só GET</div>
+<pre class="code" style="font-size:18px"><span class="k">class</span> <span class="fn">PedidoViewSet</span>(ReadOnlyModelViewSet):
+    queryset = Pedido.objects.all()
+    serializer_class = PedidoSerializer
+
+router = DefaultRouter()
+router.register(<span class="s">"pedidos"</span>, PedidoViewSet)
+
+<span class="c"># lista + detalhe + paginação</span>
+<span class="c"># + browsable API de brinde</span></pre>
+      <p class="f" style="font-size:21px;margin-top:14px">Use pra <b>expor um model</b>. No BI, quase tudo é leitura.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DIVIDER 2 -->
+<section class="slide redbg" data-b="Supabase · 9 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">02</div><div><h1>Django no Supabase</h1><div class="tm">9 min · o Django vira dono do schema</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- CONNECTION STRING -->
+<section class="slide" data-notes="Pega errado e a aula trava aqui. A conexão direta do Supabase é só IPv6, e a rede da faculdade (e muita rede de casa) é IPv4: dá timeout ou 'could not translate host name'. Session pooler resolve, porta 5432, usuário postgres.REF. Transaction pooler (6543) é pra serverless e atrapalha o Django. Senha com @, # ou / precisa ser codificada na URL.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Botão Connect, no topo do Supabase</div>
+  <h2 style="margin-bottom:20px">Qual connection string?</h2>
+  <div class="row" style="gap:36px">
+    <div class="col" style="flex:.85">
+      <div class="seg" id="cxSeg" style="flex-direction:column;gap:12px">
+        <button data-k="dir">Direct connection</button>
+        <button data-k="ses">Session pooler</button>
+        <button data-k="tra">Transaction pooler</button>
+      </div>
+      <div class="tip" id="cxTip" style="margin-top:18px;min-height:190px"></div>
+    </div>
+    <div class="col" style="flex:1.25;display:grid;gap:18px;align-content:start">
+      <div class="lab" style="font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)">backend/.env (nunca no git)</div>
+<pre class="code" style="font-size:17px;white-space:pre-wrap">DATABASE_URL=postgresql://<span class="hl">postgres.abcdefgh</span>:<span class="rd">SENHA</span>@aws-0-sa-east-1.<span class="hl">pooler</span>.supabase.com:<span class="n">5432</span>/postgres
+CRM_API_URL=https://<span id="crmHost">url-da-api-do-crm</span>
+CRM_USUARIO=nome.sobrenome
+CRM_API_KEY=crm_...</pre>
+      <div class="note f" style="font-size:21px">Copia do <b>Connect</b>, não monta na mão. Senha com <code>@ # /</code>? Codifica: <code>@</code> vira <code>%40</code>.</div>
+      <div class="note gold f" style="font-size:21px">É a senha que a aula 2 mandou guardar. Perdeu? <b>Project Settings → Database → Reset password</b>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="slide" data-notes="env.db lê a URL e monta o dicionário do DATABASES. CONN_MAX_AGE reaproveita a conexão entre requests (abrir conexão com o Supabase custa caro). O check --database testa a conexão de verdade: se der erro aqui, volta no slide anterior.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>settings.py</div>
+  <h2 style="margin-bottom:22px">O Django lendo o .env</h2>
+  <div class="row" style="gap:30px">
+<pre class="code" style="flex:1.3;font-size:19px"><span class="k">import</span> environ
+env = environ.Env()
+environ.Env.read_env(BASE_DIR / <span class="s">".env"</span>)
+
+DATABASES = {<span class="s">"default"</span>: env.db(<span class="s">"DATABASE_URL"</span>)}
+DATABASES[<span class="s">"default"</span>][<span class="s">"CONN_MAX_AGE"</span>] = <span class="n">60</span>
+
+CRM_API_URL = env(<span class="s">"CRM_API_URL"</span>)
+CRM_API_KEY = env(<span class="s">"CRM_API_KEY"</span>)
+
+REST_FRAMEWORK = {
+    <span class="s">"DEFAULT_PAGINATION_CLASS"</span>:
+        <span class="s">"rest_framework.pagination.PageNumberPagination"</span>,
+    <span class="s">"PAGE_SIZE"</span>: <span class="n">50</span>,
+}</pre>
+    <div class="col" style="display:grid;gap:18px;align-content:start">
+      <div class="term f" style="font-size:18px"><div class="bar"><i></i><i></i><i></i>testa a conexão</div><div class="body"><div class="cmd f"><span class="p v">(.venv) $</span> <span class="t" data-t="python manage.py check --database default"></span><div class="o">System check identified no issues (0 silenced).</div></div></div></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">Paginação global</div><p style="font-size:20px">Todo ViewSet sai paginado: <code>count</code>, <code>next</code>, <code>results</code>. Igual à API do CRM.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- APAGAR PROTOTIPO -->
+<section class="slide" data-notes="Roda o migrate ANTES de apagar, de propósito, pra turma ver o erro. Depois apaga e roda de novo. As funções papel_atual() e vendedor_atual() sobrevivem ao drop e a aula 5 reaproveita. Os nomes das tabelas podem variar de aluno pra aluno: cada um apaga as que criou.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>Quebrando de propósito</div>
+  <h2 style="margin-bottom:22px">O protótipo atrapalha</h2>
+  <div class="row" style="gap:30px">
+    <div class="col">
+      <div class="err"><h3>python manage.py migrate</h3><pre>Applying crm.0001_initial...
+django.db.utils.ProgrammingError:
+  relation "pedidos" already exists</pre></div>
+      <p class="f" style="font-size:22px;margin-top:20px">O Django quer criar <b>do jeito dele</b>, e a tabela da aula 2 está no caminho. A partir de hoje o schema nasce de <b>migration</b>.</p>
+    </div>
+    <div class="col f">
+      <div class="lab" style="font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:10px">SQL Editor do Supabase</div>
+<pre class="code" style="font-size:19px"><span class="k">drop table if exists</span>
+  itens_pedido, pedidos, clientes, produtos,
+  categorias, vendedores, regioes, profiles
+<span class="k">cascade</span>;
+
+<span class="c">-- as policies vão junto com as tabelas</span>
+<span class="c">-- papel_atual() e vendedor_atual() ficam:</span>
+<span class="c">-- a aula 5 reaproveita</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- MODELS 1 -->
+<section class="slide" data-notes="O molde que se repete em toda tabela que vem do CRM: id UUID nosso, crm_id único da fonte. db_table mantém os nomes da aula 2, porque as policies e as funções usam esses nomes. O campo canonico é pros clientes duplicados: volta no bloco 4.">
+  <div class="kick">models.py · do MER pro código</div>
+  <h2 style="margin-bottom:20px">O molde de toda tabela do CRM</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.55;font-size:18px"><span class="k">class</span> <span class="fn">BaseCRM</span>(models.Model):
+    id = models.UUIDField(primary_key=<span class="k">True</span>, default=uuid.uuid4,
+                          editable=<span class="k">False</span>)
+    <span class="hl">crm_id = models.PositiveIntegerField(unique=True)</span>
+    <span class="k">class</span> <span class="fn">Meta</span>:
+        abstract = <span class="k">True</span>
+
+<span class="k">class</span> <span class="fn">Cliente</span>(BaseCRM):
+    nome = models.CharField(max_length=<span class="n">200</span>)
+    email = models.EmailField(null=<span class="k">True</span>, blank=<span class="k">True</span>)
+    cidade = models.CharField(max_length=<span class="n">120</span>)
+    uf = models.CharField(max_length=<span class="n">2</span>)
+    regiao = models.ForeignKey(Regiao, on_delete=models.PROTECT)
+    <span class="gr">canonico = models.ForeignKey("self", null=True, blank=True,
+                                 on_delete=models.SET_NULL)</span>
+    <span class="k">class</span> <span class="fn">Meta</span>:
+        <span class="hl">db_table = "clientes"</span></pre>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card"><div class="lab" style="color:var(--red)">id UUID</div><p style="font-size:19px">O nosso id. Não depende do CRM.</p></div>
+      <div class="card"><div class="lab" style="color:var(--red)">crm_id único</div><p style="font-size:19px">O id na fonte. É ele que impede duplicata.</p></div>
+      <div class="card"><div class="lab" style="color:var(--red)">db_table</div><p style="font-size:19px">Mesmo nome da aula 2: as policies usam esse nome.</p></div>
+      <div class="card f" style="border-left:6px solid var(--ok)"><div class="lab" style="color:var(--ok)">canonico</div><p style="font-size:19px">Pros clientes duplicados. Volta no bloco 4.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- MODELS 2 -->
+<section class="slide" data-notes="Dinheiro é DecimalField, sempre (float erra centavo). preco_unitario é o preço do dia do pedido: houve reajuste, e o faturamento usa o do item, não o do produto (gancho pra aula 4). related_name='itens' é o nome que o serializer vai usar. Regiao, Vendedor, Categoria, Produto, Profile e SincronizacaoLog seguem o mesmo molde: ficam pro exercício.">
+  <div class="kick">models.py · o fato</div>
+  <h2 style="margin-bottom:20px">Pedido e ItemPedido</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.6;font-size:17.5px"><span class="k">class</span> <span class="fn">Pedido</span>(BaseCRM):
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT)
+    vendedor = models.ForeignKey(Vendedor, on_delete=models.PROTECT)
+    data = models.DateField()
+    status = models.CharField(max_length=<span class="n">10</span>, choices=STATUS)
+    valor_total = <span class="hl">models.DecimalField(max_digits=12, decimal_places=2)</span>
+    <span class="k">class</span> <span class="fn">Meta</span>:
+        db_table = <span class="s">"pedidos"</span>
+
+<span class="k">class</span> <span class="fn">ItemPedido</span>(BaseCRM):
+    pedido = models.ForeignKey(Pedido, on_delete=models.CASCADE,
+                               <span class="hl">related_name="itens"</span>)
+    produto = models.ForeignKey(Produto, on_delete=models.PROTECT)
+    quantidade = models.PositiveIntegerField()
+    preco_unitario = models.DecimalField(max_digits=<span class="n">10</span>, decimal_places=<span class="n">2</span>)
+    subtotal = models.DecimalField(max_digits=<span class="n">12</span>, decimal_places=<span class="n">2</span>)
+    <span class="k">class</span> <span class="fn">Meta</span>:
+        db_table = <span class="s">"itens_pedido"</span></pre>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card"><div class="lab" style="color:var(--red)">Dinheiro</div><p style="font-size:19px"><code>DecimalField</code>, nunca <code>FloatField</code>. Float erra centavo.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">preco_unitario</div><p style="font-size:19px">É o preço <b>do dia do pedido</b>. Pode ser diferente do <code>preco</code> atual do produto. Guarda essa pra aula 4.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">O resto</div><p style="font-size:19px">Regiao, Vendedor, Categoria, Produto, Profile e SincronizacaoLog: mesmo molde, no exercício.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ ON_DELETE -->
+<section class="slide" data-notes="Deixa a turma votar antes de clicar. CASCADE em dado de venda é perigoso: some pedido e o faturamento muda sem ninguém perceber. PROTECT faz o banco recusar. ItemPedido pode ser CASCADE porque item sem pedido não existe.">
+  <div class="kick"><span class="qm" style="width:44px;height:44px;font-size:28px;margin-right:12px">?</span>Responde antes</div>
+  <div class="quiz" data-ok="a" style="margin-top:20px">
+    <div class="q">Se <code>Pedido.cliente</code> fosse <code>on_delete=CASCADE</code> e alguém apagasse um cliente pelo Django admin, o que acontecia?</div>
+    <div class="ops">
+      <button data-k="a"><b>A</b>Os pedidos dele sumiam junto, e o faturamento do BI caía sem ninguém perceber</button>
+      <button data-k="b"><b>B</b>O Django bloqueava, porque o cliente tem pedidos</button>
+      <button data-k="c"><b>C</b>Os pedidos ficavam com <code>cliente</code> nulo</button>
+      <button data-k="d"><b>D</b>Nada: a próxima sincronização recriava tudo igual</button>
+    </div>
+    <div class="exp note ok">CASCADE apaga em cascata. Em dado de venda, <b>PROTECT</b>: o banco recusa apagar cliente que tem pedido (é o B, mas só com PROTECT). A sincronização recriaria o cliente, mas os pedidos voltariam só se ainda estivessem no CRM.</div>
+  </div>
+</section>
+
+<!-- MIGRATIONS -->
+<section class="slide" data-notes="Abre o Table Editor do Supabase ao vivo depois do migrate. Mostra as tabelas do BI e também as do Django: auth_user tem hash de senha. Isso é o gancho do próximo slide.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Faz junto</div>
+  <h2 style="margin-bottom:22px">O schema nasce da migration</h2>
+  <div class="row" style="gap:30px">
+    <div class="term" style="flex:1.4;font-size:18px"><div class="bar"><i></i><i></i><i></i>backend</div><div class="body"><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="python manage.py makemigrations crm"></span><div class="o">Migrations for 'crm':
+  crm/migrations/0001_initial.py
+    + Create model Regiao
+    + Create model Categoria
+    + Create model Cliente  <span class="cm">...</span>
+    + Create model SincronizacaoLog</div></div><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="python manage.py migrate"></span><div class="o">Applying contenttypes.0001_initial... <span class="gr">OK</span>
+Applying auth.0001_initial... <span class="gr">OK</span>  <span class="cm">...</span>
+Applying crm.0001_initial... <span class="gr">OK</span></div></div></div></div>
+    <div class="col f" style="display:grid;gap:14px;align-content:start">
+      <div class="sbm" style="padding:14px"><div class="ttl">Table Editor · public</div>
+        <button>▦ clientes</button><button>▦ pedidos</button><button>▦ itens_pedido</button><button>▦ produtos · regioes · ...</button>
+        <button style="color:#e5c07b">▦ auth_user</button><button style="color:#e5c07b">▦ django_session · ...</button>
+      </div>
+      <p style="font-size:20px">O Django também cria <b>as tabelas dele</b>. A <code>auth_user</code> guarda hash de senha.</p>
+    </div>
+  </div>
+</section>
+
+<!-- RLS NAS NOVAS -->
+<section class="slide" data-notes="Abre o Security Advisor ao vivo: vai ter uma lista de 'RLS disabled in public'. Lembra a aula 2: tabela em public sem RLS = API automática aberta com a publishable key. Inclui a auth_user. Roda o bloco SQL e mostra o Advisor limpo. O Django conecta como postgres e continua lendo tudo; as policies por papel voltam na aula 5.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>Security Advisor</div>
+  <h2 style="margin-bottom:20px">Tabela nova nasce sem RLS</h2>
+  <div class="row" style="gap:30px">
+    <div class="col" style="flex:.9">
+      <div class="err" style="border-top-color:var(--gold)"><h3 style="color:#8a6a1f">RLS Disabled in Public · ~19 tabelas</h3><pre>public.pedidos
+public.clientes
+public.itens_pedido   ...
+<b style="color:var(--bad)">public.auth_user</b>
+public.django_session</pre></div>
+      <p class="f" style="font-size:21px;margin-top:18px">Lembra a aula 2: em <code>public</code> sem RLS, <b>qualquer um com a publishable key lê</b>. Inclusive os hashes de senha.</p>
+    </div>
+    <div class="col f" style="flex:1.2">
+      <div class="lab" style="font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:10px">SQL Editor · liga em tudo de uma vez</div>
+<pre class="code" style="font-size:18px"><span class="k">do</span> $$
+<span class="k">declare</span> t record;
+<span class="k">begin</span>
+  <span class="k">for</span> t <span class="k">in select</span> tablename <span class="k">from</span> pg_tables
+           <span class="k">where</span> schemaname = <span class="s">'public'</span> <span class="k">loop</span>
+    <span class="k">execute</span> format(
+      <span class="s">'alter table public.%I enable row level security'</span>,
+      t.tablename);
+  <span class="k">end loop</span>;
+<span class="k">end</span> $$;</pre>
+      <div class="note ok" style="font-size:20px;margin-top:16px">Sem policy = a API do Supabase devolve vazio. O Django (usuário <code>postgres</code>) segue lendo tudo. Roda de novo a cada migration que criar tabela.</div>
+    </div>
+  </div>
+</section>
+
+<!-- DIVIDER 3 -->
+<section class="slide redbg" data-b="Serializers · 6 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">03</div><div><h1>Serializers</h1><div class="tm">6 min · model ↔ JSON, com validação no meio</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- O QUE O SERIALIZER FAZ -->
+<section class="slide" data-notes="Clica nos dois sentidos. Lendo: objeto Python vira JSON. Gravando: o JSON que chega é validado antes de virar objeto (tipo, tamanho, obrigatório). No BI a gente usa quase só o 'lendo', mas a validação é útil pra conferir o que vem de fora (em casa: validar o JSON do CRM com serializer).">
+  <div class="kick">O que um serializer faz</div>
+  <h2>Tradutor com porteiro</h2>
+  <div class="seg" id="serSeg" style="margin-bottom:26px"><button data-k="ler">lendo · GET</button><button data-k="gravar">gravando · POST</button></div>
+  <div class="flow" id="serFlow">
+    <div class="st"></div><div class="ar">→</div><div class="st on"></div><div class="ar">→</div><div class="st"></div>
+  </div>
+  <div class="row" style="gap:30px;margin-top:30px">
+    <pre class="code col" id="serCode" style="font-size:19px;min-height:220px"></pre>
+    <div class="tip col" id="serTip" style="min-height:220px"></div>
+  </div>
+</section>
+
+<!-- MODELSERIALIZER -->
+<section class="slide" data-notes="ModelSerializer lê os campos do model e monta tudo. O aninhado usa o related_name 'itens' que a gente pôs no model. read_only_fields = fields porque a API do BI é só leitura.">
+  <div class="kick">serializers.py</div>
+  <h2 style="margin-bottom:20px">Pedido com os itens dentro</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.3;font-size:18px"><span class="k">class</span> <span class="fn">ItemPedidoSerializer</span>(serializers.ModelSerializer):
+    <span class="k">class</span> <span class="fn">Meta</span>:
+        model = ItemPedido
+        fields = [<span class="s">"crm_id"</span>, <span class="s">"produto"</span>, <span class="s">"quantidade"</span>,
+                  <span class="s">"preco_unitario"</span>, <span class="s">"subtotal"</span>]
+
+<span class="k">class</span> <span class="fn">PedidoSerializer</span>(serializers.ModelSerializer):
+    <span class="hl">itens = ItemPedidoSerializer(many=True, read_only=True)</span>
+
+    <span class="k">class</span> <span class="fn">Meta</span>:
+        model = Pedido
+        fields = [<span class="s">"id"</span>, <span class="s">"crm_id"</span>, <span class="s">"cliente"</span>, <span class="s">"vendedor"</span>,
+                  <span class="s">"data"</span>, <span class="s">"status"</span>, <span class="s">"valor_total"</span>, <span class="s">"itens"</span>]
+        read_only_fields = fields</pre>
+    <div class="browser col f"><div class="url">GET <span>/api/pedidos/</span></div>
+<pre class="json" style="border-radius:0;font-size:16px">{
+  <span class="k2">"count"</span>: <span class="n">15001</span>,
+  <span class="k2">"next"</span>: <span class="s">"...?page=2"</span>,
+  <span class="k2">"results"</span>: [{
+    <span class="k2">"id"</span>: <span class="s">"9b1e…"</span>, <span class="k2">"crm_id"</span>: <span class="n">1</span>,
+    <span class="k2">"status"</span>: <span class="s">"pago"</span>,
+    <span class="k2">"valor_total"</span>: <span class="s">"1289.90"</span>,
+    <span class="k2">"itens"</span>: [{ <span class="k2">"produto"</span>: <span class="s">"3fa0…"</span>,
+      <span class="k2">"quantidade"</span>: <span class="n">2</span>, ... }]
+  }, ...]
+}</pre></div>
+  </div>
+</section>
+
+<!-- VIEWSETS -->
+<section class="slide" data-notes="Live coding: escreve o PedidoViewSet com a turma, registra no router, roda runserver e abre /api/ no navegador (browsable API). Hoje ainda está vazio: os dados chegam no bloco 4. Mostra o prefetch_related: sem ele, 50 pedidos por página = 51 queries no Supabase.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Live coding</div>
+  <h2 style="margin-bottom:20px">ViewSet + Router</h2>
+  <div class="row" style="gap:28px">
+    <div style="flex:1.35;display:grid;gap:16px">
+<pre class="code" style="font-size:18px"><span class="c"># crm/views.py</span>
+<span class="k">class</span> <span class="fn">PedidoViewSet</span>(viewsets.ReadOnlyModelViewSet):
+    serializer_class = PedidoSerializer
+    queryset = (Pedido.objects
+                .select_related(<span class="s">"cliente"</span>, <span class="s">"vendedor"</span>)
+                <span class="hl">.prefetch_related("itens")</span>
+                .order_by(<span class="s">"crm_id"</span>))</pre>
+<pre class="code" style="font-size:18px"><span class="c"># config/urls.py</span>
+router = DefaultRouter()
+router.register(<span class="s">"pedidos"</span>, PedidoViewSet)
+router.register(<span class="s">"clientes"</span>, ClienteViewSet)  <span class="c"># ...</span>
+urlpatterns = [path(<span class="s">"api/"</span>, include(router.urls)), ...]</pre>
+    </div>
+    <div class="col" style="display:grid;gap:16px;align-content:start">
+      <div class="card f" style="border-left:6px solid var(--bad)"><div class="lab" style="color:var(--bad)">Sem prefetch_related</div><p style="font-size:20px">1 query pros pedidos + <b>1 por pedido</b> pros itens. Página de 50 = <b>51 idas</b> ao Supabase.</p></div>
+      <div class="card f" style="border-left:6px solid var(--ok)"><div class="lab" style="color:var(--ok)">Com</div><p style="font-size:20px">2 queries, qualquer que seja o tamanho da página.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">order_by</div><p style="font-size:20px">Paginação sem ordem fixa repete ou pula linha.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CHECKPOINT A -->
+<section class="slide" data-ck="A" data-notes="Deixa uns 2 minutos. Se o A2 vier baixo, volta no slide do Security Advisor: pro Supabase não importa quem criou a tabela.">
+  <span class="cp"><span>✓ Checkpoint A</span>DRF e Supabase</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <h3 class="lib">Bloco A na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
+      <div class="code-big">DR3A</div>
+      <div class="items">
+        <div><b>A1</b>O que um serializer faz</div>
+        <div><b>A2</b>Tabela criada pelo Django, sem RLS: o que a API do Supabase devolve?</div>
+      </div>
+    </div>
+    <div class="painel" data-painel="A"></div>
+  </div>
+</section>
+
+<!-- DIVIDER 4 -->
+<section class="slide redbg" data-b="Sincronização · 15 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">04</div><div><h1>Sincronização</h1><div class="tm">15 min · o CRM inteiro no nosso banco, sem duplicar</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- O PLANO -->
+<section class="slide" data-notes="Pergunta antes de mostrar os cards: por que não uma view /api/sincronizar/? Respostas: demora minutos e a request cai antes (navegador, gunicorn e o Render cortam em ~30 s a alguns minutos); roda sem ninguém logado (agendada na aula 8); e não é algo que o usuário dispara. Management command é o lugar de rotina que roda fora de uma request.">
+  <div class="kick">O plano</div>
+  <h2 style="margin-bottom:24px">De onde pra onde</h2>
+  <div class="flow">
+    <div class="st">API do CRM<small>paginada, X-API-Key</small></div><div class="ar">→</div>
+    <div class="st">requests<small>página por página</small></div><div class="ar">→</div>
+    <div class="st">limpeza<small>data, nome, nulo</small></div><div class="ar">→</div>
+    <div class="st">upsert<small>por crm_id</small></div><div class="ar">→</div>
+    <div class="st">log<small>SincronizacaoLog</small></div>
+  </div>
+  <h3 style="margin:36px 0 18px"><span class="qm" style="width:48px;height:48px;font-size:30px">?</span>Por que <code>python manage.py sincronizar_crm</code> e não uma view?</h3>
+  <div class="g3">
+    <div class="card f"><div class="lab" style="color:var(--red)">Demora</div><p style="font-size:21px">Leva minutos. Uma request cai por tempo limite muito antes.</p></div>
+    <div class="card f"><div class="lab" style="color:var(--red)">Ninguém logado</div><p style="font-size:21px">Vai rodar <b>agendada</b> (aula 8), sem navegador nenhum.</p></div>
+    <div class="card f"><div class="lab" style="color:var(--red)">Não é do usuário</div><p style="font-size:21px">É rotina do sistema. Mesmo código, outro jeito de disparar.</p></div>
+  </div>
+</section>
+
+<!-- CREDENCIAL -->
+<section class="slide" data-notes="Cada um usa o usuário e a senha que recebeu no privado. O login é feito uma vez; a api_key vai pro .env. A senha não vai pro .env nem pro git. Errou a senha 5 vezes? Espera 1 minuto.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Uma vez só</div>
+  <h2 style="margin-bottom:22px">Login no CRM → api_key</h2>
+  <div class="term" style="font-size:18px"><div class="bar"><i></i><i></i><i></i>terminal</div><div class="body"><div class="f cmd"><span class="p">$</span> <span class="t" id="loginCmd" data-t=""></span><div class="o">{"api_key": "crm_9f2c41…", "usuario": "nome.sobrenome", "nome": "Nome Sobrenome"}</div></div></div></div>
+  <div class="g3" style="margin-top:26px">
+    <div class="card f"><div class="lab" style="color:var(--ok)">Vai pro .env</div><p style="font-size:20px"><code>CRM_API_URL</code>, <code>CRM_USUARIO</code>, <code>CRM_API_KEY</code></p></div>
+    <div class="card f"><div class="lab" style="color:var(--bad)">Não vai pra lugar nenhum</div><p style="font-size:20px">A <b>senha</b>. A sincronização só precisa da <code>api_key</code>.</p></div>
+    <div class="card f"><div class="lab" style="color:var(--red)">Errou 5 vezes?</div><p style="font-size:20px">O login trava 1 minuto. A <code>api_key</code> que você já tem continua valendo.</p></div>
+  </div>
+</section>
+
+<!-- CLIENTE HTTP -->
+<section class="slide" data-hook="http" data-notes="Primeiro mostra o código sem o bloco do 429 (os dois primeiros →). Pergunta: 'o que acontece na request 61?'. Depois revela o bloco do 429. O timeout é obrigatório: sem ele, se a API travar, o requests espera pra sempre. 5 s pra conectar, 90 pra responder porque a API do Render dorme e leva ~1 min pra acordar.">
+  <div class="kick">crm/cliente.py</div>
+  <h2 style="margin-bottom:20px">Seguindo o <code style="font-size:.8em">next</code>, respeitando o limite</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.5;font-size:18px"><span class="line">sessao = requests.Session()</span><span class="line">sessao.headers[<span class="s">"X-API-Key"</span>] = settings.CRM_API_KEY</span><span class="line"> </span><span class="line"><span class="k">def</span> <span class="fn">paginas</span>(recurso, page_size=<span class="n">500</span>):</span><span class="line">    url = <span class="s">f"{settings.CRM_API_URL}/api/v1/{recurso}/"</span></span><span class="line">    params = {<span class="s">"page_size"</span>: page_size}</span><span class="line">    <span class="k">while</span> url:</span><span class="line">        r = sessao.get(url, params=params, <span class="hl">timeout=(5, 90)</span>)</span><span class="line f add">        <span class="k">if</span> r.status_code == <span class="n">429</span>:</span><span class="line f add">            time.sleep(int(r.headers.get(<span class="s">"Retry-After"</span>, <span class="n">30</span>)))</span><span class="line f add">            <span class="k">continue</span>   <span class="c"># pede a mesma página de novo</span></span><span class="line">        r.raise_for_status()</span><span class="line">        dados = r.json()</span><span class="line">        <span class="k">yield</span> dados[<span class="s">"results"</span>]</span><span class="line">        url, params = dados[<span class="s">"next"</span>], <span class="k">None</span></span></pre>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card"><div class="lab" style="color:var(--red)">timeout=(5, 90)</div><p style="font-size:19px">5 s pra conectar, 90 pra responder. Sem timeout, se a API travar, o script espera <b>pra sempre</b>.</p></div>
+      <div class="card"><div class="lab" style="color:var(--red)">next</div><p style="font-size:19px">Já vem com <code>page</code> e <code>page_size</code>. Por isso <code>params</code> vira <code>None</code>.</p></div>
+      <div class="card"><div class="lab" style="color:var(--red)">yield</div><p style="font-size:19px">Entrega uma página por vez. Nunca segura 15 mil pedidos na memória.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SIMULADOR LIMITE -->
+<section class="slide" data-notes="Roteiro: 1) page_size 100, sem retry: morre no 429 lá pela página 45 de pedidos. 2) Liga o retry: termina, mas leva uns 3 min e pega 429 várias vezes. 3) page_size 500: ~40 requests, quase não pega 429. 4) API dormindo + timeout 10 s: ReadTimeout logo na primeira request. Com 90 s, passa. Por isso acordar a API antes da aula.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>60 requests por minuto, por api_key</div>
+  <h2 style="margin-bottom:18px">Simulador da sincronização</h2>
+  <div class="rls" style="grid-template-columns:420px 1fr">
+    <div class="ctl">
+      <div><div class="lb">page_size</div><div class="seg" id="limPs"><button data-v="100">100</button><button data-v="500">500</button></div></div>
+      <div><div class="lb">Trata o 429?</div><div class="seg" id="limRt"><button data-v="nao">não</button><button data-v="sim">espera e repete</button></div></div>
+      <div><div class="lb">API do CRM</div><div class="seg" id="limApi"><button data-v="on">acordada</button><button data-v="sono">dormindo</button></div></div>
+      <div><div class="lb">timeout de leitura</div><div class="seg" id="limTo"><button data-v="10">10 s</button><button data-v="90">90 s</button></div></div>
+      <button class="btn red" id="limRun" style="justify-content:center">▶ sincronizar</button>
+      <div class="verdict neu" id="limVer">Escolhe e roda.</div>
+    </div>
+    <div>
+      <div class="mem" style="margin-top:0;grid-template-columns:repeat(3,1fr)"><div><b id="limReq">0</b>requests</div><div><b id="lim429">0</b>vezes 429</div><div><b id="limT">0:00</b>tempo</div></div>
+      <div class="log" id="limLog" style="height:400px;margin-top:16px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ORDEM DE CARGA -->
+<section class="slide" data-notes="Pergunta antes de clicar. A resposta mostra a regra: primeiro quem é apontado, depois quem aponta. Os itens vêm dentro do pedido, então entram junto com ele.">
+  <div class="kick"><span class="qm" style="width:44px;height:44px;font-size:28px;margin-right:12px">?</span>Responde antes</div>
+  <div class="quiz small" data-ok="a" style="margin-top:14px">
+    <div class="q">A sincronização começa pelos <b>pedidos</b>. O que acontece já no primeiro?</div>
+    <div class="ops" style="grid-template-columns:1fr 1fr">
+      <button data-k="a"><b>A</b>Quebra: o cliente e o vendedor dele ainda não existem no nosso banco, então não tem id pra pôr na chave estrangeira</button>
+      <button data-k="b"><b>B</b>Funciona: o Django cria o cliente vazio sozinho</button>
+      <button data-k="c"><b>C</b>Grava com cliente nulo e ajeita na próxima</button>
+      <button data-k="d"><b>D</b>Funciona: a ordem só muda a velocidade</button>
+    </div>
+    <div class="exp">
+      <div class="flow" style="margin-top:6px">
+        <div class="st">regiões</div><div class="ar">→</div><div class="st">vendedores</div><div class="ar">→</div><div class="st">categorias</div><div class="ar">→</div><div class="st">produtos</div><div class="ar">→</div><div class="st">clientes</div><div class="ar">→</div><div class="st on">pedidos + itens</div>
+      </div>
+      <div class="note ok" style="margin-top:18px">Primeiro <b>quem é apontado</b>, depois <b>quem aponta</b>. Cliente é obrigatório no pedido (sem <code>null=True</code>), então o C nem é possível.</div>
+    </div>
+  </div>
+</section>
+
+<!-- UPSERT V1 -->
+<section class="slide" data-notes="É o simulador de crm_id da aula 2, agora de verdade. update_or_create procura pelo crm_id: achou, atualiza com os defaults; não achou, cria. Rodar duas vezes dá o mesmo resultado: idempotente. Usa nas tabelas pequenas.">
+  <div class="kick">Upsert · versão 1</div>
+  <h2 style="margin-bottom:20px">Procura pelo crm_id. Achou? Atualiza.</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.45;font-size:19px"><span class="k">def</span> <span class="fn">sincronizar_regioes</span>(log):
+    <span class="k">for</span> pagina <span class="k">in</span> paginas(<span class="s">"regioes"</span>):
+        <span class="k">for</span> r <span class="k">in</span> pagina:
+            _, criado = <span class="hl">Regiao.objects.update_or_create(</span>
+                <span class="hl">crm_id=r["id"]</span>,
+                defaults={<span class="s">"nome"</span>: r[<span class="s">"nome"</span>],
+                          <span class="s">"sigla"</span>: r[<span class="s">"sigla"</span>]},
+            )
+            log.conta(<span class="s">"regioes"</span>, criado)</pre>
+    <div class="col" style="display:grid;gap:16px;align-content:start">
+      <div class="sync"><table><tr><th>1ª vez</th><th>2ª vez</th></tr><tr><td>5 inseridos</td><td>0 inseridos</td></tr><tr><td>0 atualizados</td><td>5 atualizados</td></tr></table></div>
+      <div class="note f" style="font-size:21px">Rodar 2 vezes = mesmo banco. É isso que <b>idempotente</b> quer dizer.</div>
+      <div class="note gold f" style="font-size:21px">2 queries por linha: um <code>SELECT</code> e um <code>INSERT</code> ou <code>UPDATE</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- A CONTA -->
+<section class="slide" data-notes="Mexe na latência. Do Mackenzie até o Supabase em São Paulo, 20 a 40 ms por query é normal. Com update_or_create nos pedidos e itens, a sincronização leva uns 20 a 40 minutos. Em lote: segundos. Por isso pedidos e itens vão em lote.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>A conta que não fecha</div>
+  <h2 style="margin-bottom:24px">E com 45 mil linhas?</h2>
+  <div class="row" style="gap:40px;align-items:center">
+    <div class="col">
+      <div class="lb" style="font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:10px">Tempo de ida e volta até o Supabase</div>
+      <div class="seg" id="ctMs"><button data-v="5">5 ms · local</button><button data-v="25">25 ms · São Paulo</button><button data-v="60">60 ms · Wi-Fi ruim</button></div>
+      <table class="tb" style="margin-top:24px;font-size:22px">
+        <tr><th></th><th>linhas</th><th>queries</th></tr>
+        <tr><td>pedidos</td><td>15.001</td><td rowspan="2" style="vertical-align:middle">2 por linha</td></tr>
+        <tr><td>itens</td><td>~30.000</td></tr>
+      </table>
+    </div>
+    <div class="col" style="display:grid;gap:18px">
+      <div class="card" style="text-align:center;border-top:8px solid var(--bad)"><div class="lab" style="color:var(--bad)">update_or_create, linha a linha</div><div class="big" id="ctUm">–</div></div>
+      <div class="card f" style="text-align:center;border-top:8px solid var(--ok)"><div class="lab" style="color:var(--ok)">em lote, 1 página de 500 por vez</div><div class="big" id="ctLote" style="color:var(--ok)">–</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- UPSERT V2 -->
+<section class="slide" data-notes="bulk_create com update_conflicts vira um INSERT ... ON CONFLICT (crm_id) DO UPDATE: o upsert do próprio Postgres, uma query pra página inteira. O mapa troca o id do CRM pelo nosso id: uma query por tabela, antes do loop. Depois de salvar os pedidos, relê os ids deles pra montar os itens: em conflito o Django não garante devolver o id da linha que já existia.">
+  <div class="kick">Upsert · versão 2, em lote</div>
+  <h2 style="margin-bottom:18px">Uma query por página</h2>
+  <div class="row" style="gap:26px">
+<pre class="code" style="flex:1.6;font-size:16.5px"><span class="c"># antes do loop: crm_id → nosso id (1 query por tabela)</span>
+clientes = dict(Cliente.objects.values_list(<span class="s">"crm_id"</span>, <span class="s">"id"</span>))
+
+<span class="k">for</span> pagina <span class="k">in</span> paginas(<span class="s">"pedidos"</span>):
+    pedidos = [Pedido(crm_id=p[<span class="s">"id"</span>],
+                      cliente_id=<span class="hl">clientes[p["cliente"]]</span>,
+                      vendedor_id=vendedores[p[<span class="s">"vendedor"</span>]],
+                      data=ler_data(p[<span class="s">"data"</span>]), status=p[<span class="s">"status"</span>],
+                      valor_total=p[<span class="s">"valor_total"</span>]) <span class="k">for</span> p <span class="k">in</span> pagina]
+    Pedido.objects.bulk_create(pedidos, <span class="hl">update_conflicts=True</span>,
+        <span class="hl">unique_fields=["crm_id"]</span>,
+        update_fields=[<span class="s">"cliente"</span>, <span class="s">"vendedor"</span>, <span class="s">"data"</span>, <span class="s">"status"</span>, <span class="s">"valor_total"</span>])
+
+    <span class="c"># relê os ids pra ligar os itens</span>
+    ids = dict(Pedido.objects.filter(crm_id__in=[p[<span class="s">"id"</span>] <span class="k">for</span> p <span class="k">in</span> pagina])
+               .values_list(<span class="s">"crm_id"</span>, <span class="s">"id"</span>))
+    <span class="c"># itens: mesma receita, com pedido_id=ids[p["id"]]</span></pre>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card"><div class="lab" style="color:var(--red)">No Postgres vira</div><p style="font-size:18px"><code>INSERT ... ON CONFLICT (crm_id) DO UPDATE</code>. Mesmo upsert, a página inteira de uma vez.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">O mapa</div><p style="font-size:18px">O CRM fala <code>cliente: 1207</code>. A nossa FK quer o <b>nosso</b> UUID.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">Por que reler</div><p style="font-size:18px">Em conflito, o Django não garante o id da linha que já existia.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIMPEZA -->
+<section class="slide" data-notes="Dispara a sincronização no seu terminal agora, ela leva 1 a 2 minutos, e explica a limpeza enquanto roda. A documentação diz que data é YYYY-MM-DD. Uma parte não é: quem confia só na documentação quebra. Data que a gente não entende levanta erro e aparece no log, não some em silêncio.">
+  <div class="kick">Limpeza</div>
+  <h2 style="margin-bottom:20px">Dado real é torto</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.35;font-size:19px"><span class="k">def</span> <span class="fn">ler_data</span>(valor):
+    <span class="k">for</span> formato <span class="k">in</span> (<span class="s">"%Y-%m-%d"</span>, <span class="hl">"%d/%m/%Y"</span>):
+        <span class="k">try</span>:
+            <span class="k">return</span> datetime.strptime(valor, formato).date()
+        <span class="k">except</span> ValueError:
+            <span class="k">pass</span>
+    <span class="k">raise</span> ValueError(<span class="s">f"data desconhecida: {valor!r}"</span>)
+
+<span class="k">def</span> <span class="fn">limpar_nome</span>(nome):
+    <span class="k">return</span> <span class="s">" "</span>.join(nome.split())   <span class="c"># espaço sobrando</span>
+
+<span class="k">def</span> <span class="fn">vazio_vira_none</span>(valor):
+    <span class="k">return</span> (valor <span class="k">or</span> <span class="s">""</span>).strip() <span class="k">or</span> <span class="k">None</span></pre>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card"><div class="lab" style="color:var(--red)">Data em outro formato</div><p style="font-size:19px">A documentação diz <code>YYYY-MM-DD</code>. Uma parte vem <code>28/11/2025</code>.</p></div>
+      <div class="card"><div class="lab" style="color:var(--red)">Nome com espaço sobrando</div><p style="font-size:19px"><code>"Marina  Souza "</code> e <code>"Marina Souza"</code>.</p></div>
+      <div class="card"><div class="lab" style="color:var(--red)">Vazio ou nulo</div><p style="font-size:19px"><code>""</code> e <code>null</code> viram a mesma coisa: <code>None</code>.</p></div>
+      <div class="note gold f" style="font-size:19px">Não entendeu? <b>Levanta erro</b>. Dado que some calado vira número errado no dashboard.</div>
+    </div>
+  </div>
+</section>
+
+<!-- DUPLICADOS -->
+<section class="slide" data-notes="Clica nas linhas. A mesma pessoa cadastrada duas vezes no CRM, com os pedidos divididos entre os dois ids. Apagar o gêmeo não funciona: o upsert recria na próxima sincronização e os pedidos dele ficam sem dono. A gente guarda os dois e aponta o gêmeo pro original. A implementação é do exercício: um passo no fim da sincronização.">
+  <div class="kick">Clientes duplicados</div>
+  <h2 style="margin-bottom:20px">A mesma pessoa, dois crm_id</h2>
+  <div class="row" style="gap:30px">
+    <div class="col" style="flex:1.2">
+      <div class="sync"><table id="dupT"><tr><th>crm_id</th><th>nome</th><th>cidade</th><th>pedidos</th><th>canonico</th></tr>
+        <tr><td>311</td><td>Marina Souza</td><td>Campinas</td><td>9</td><td id="dupA" style="color:#b5bcc5">null</td></tr>
+        <tr><td>1874</td><td>marina&nbsp;&nbsp;souza&nbsp;</td><td>Campinas</td><td>6</td><td id="dupB" style="color:#b5bcc5">null</td></tr>
+        <tr><td>902</td><td>Marina Souza</td><td>Recife</td><td>4</td><td style="color:#b5bcc5">null</td></tr>
+      </table></div>
+      <button class="btn red" id="dupRun" style="margin-top:18px">deduplicar</button>
+      <p class="stat" id="dupSt" style="margin-top:12px">Regra: <b>nome normalizado + cidade</b>. O mais antigo fica de original.</p>
+    </div>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card" style="border-left:6px solid var(--bad)"><div class="lab" style="color:var(--bad)">Apagar o gêmeo?</div><p style="font-size:20px">O upsert recria ele na próxima sincronização, e os 6 pedidos ficam sem dono.</p></div>
+      <div class="card f" style="border-left:6px solid var(--ok)"><div class="lab" style="color:var(--ok)">Guardar os dois</div><p style="font-size:20px">O gêmeo aponta pro original. <b>Cliente único</b> = <code>canonico</code> nulo.</p></div>
+      <div class="note gold f" style="font-size:20px">Recife é outra pessoa: mesmo nome, outra cidade.</div>
+    </div>
+  </div>
+</section>
+
+<!-- COMMAND -->
+<section class="slide" data-notes="O arquivo precisa estar em crm/management/commands/, com __init__.py nas duas pastas. O finally garante que o log é gravado mesmo quando quebra: sincronização que falhou sem deixar rastro é o pior cenário. O raise no except faz o comando sair com erro (o agendador da aula 8 percebe).">
+  <div class="kick">crm/management/commands/sincronizar_crm.py</div>
+  <h2 style="margin-bottom:20px">Juntando tudo, com log</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.5;font-size:18px"><span class="k">class</span> <span class="fn">Command</span>(BaseCommand):
+    help = <span class="s">"Copia o CRM da Loja Aurora pro banco do BI"</span>
+
+    <span class="k">def</span> <span class="fn">handle</span>(self, *args, **opts):
+        log = SincronizacaoLog.objects.create(status=<span class="s">"rodando"</span>)
+        <span class="k">try</span>:
+            <span class="k">for</span> etapa <span class="k">in</span> (regioes, vendedores, categorias, produtos,
+                          clientes, pedidos_e_itens, deduplicar):
+                etapa(log)
+            log.status = <span class="s">"ok"</span>
+        <span class="k">except</span> Exception <span class="k">as</span> erro:
+            log.status, log.erro = <span class="s">"erro"</span>, repr(erro)
+            <span class="k">raise</span>
+        <span class="hl">finally</span>:
+            log.fim = timezone.now()
+            log.save()</pre>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="tree" style="font-size:18px"><span class="dir">crm/</span>
+├── <span class="dir">management/</span>
+│   ├── __init__.py
+│   └── <span class="dir">commands/</span>
+│       ├── __init__.py
+│       └── sincronizar_crm.py
+├── cliente.py
+└── models.py</div>
+      <div class="card f"><div class="lab" style="color:var(--red)">finally</div><p style="font-size:19px">O log é gravado <b>mesmo quando quebra</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- RODANDO -->
+<section class="slide" data-notes="Mostra o seu terminal de verdade (os números aqui são exemplo). Abre o Table Editor: pedidos com 15.001 linhas. Roda de novo logo em seguida: continua 15.001, zero inseridos, tudo atualizado. A segunda execução costuma pegar 429: o limite é de 60 por minuto e a primeira já gastou boa parte. É o retry funcionando. Abre a tabela sincronizacao_log com as duas execuções.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Ao vivo</div>
+  <h2 style="margin-bottom:20px">Duas vezes, sem duplicar</h2>
+  <div class="g2" style="gap:24px">
+    <div class="term" style="font-size:17px"><div class="bar"><i></i><i></i><i></i>1ª execução</div><div class="body"><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="python manage.py sincronizar_crm"></span><div class="o">regioes        5 inseridos    0 atualizados
+vendedores    20 inseridos    0 atualizados
+categorias    10 inseridos    0 atualizados
+produtos     300 inseridos    0 atualizados
+clientes    1998 inseridos    0 atualizados
+pedidos    15001 inseridos    0 atualizados
+deduplicar    NN gêmeos ligados ao original
+<span class="gr">ok em 1 min 47 s</span></div></div></div></div>
+    <div class="term f" style="font-size:17px"><div class="bar"><i></i><i></i><i></i>2ª execução</div><div class="body"><div class="cmd f"><span class="p v">(.venv) $</span> <span class="t" data-t="python manage.py sincronizar_crm"></span><div class="o">regioes        0 inseridos    5 atualizados
+vendedores     0 inseridos   20 atualizados
+categorias     0 inseridos   10 atualizados
+produtos       0 inseridos  300 atualizados
+clientes       0 inseridos 1998 atualizados
+<span class="hl">429 em pedidos p.16: esperando 41 s</span>
+pedidos        0 inseridos <span class="gr">15001 atualizados</span>
+deduplicar    NN gêmeos ligados ao original
+<span class="gr">ok em 1 min 58 s</span></div></div></div></div>
+  </div>
+  <p class="stat" style="margin-top:14px">Números de exemplo. O tempo muda, e o 429 aparece ou não dependendo de quanto você já pediu no último minuto.</p>
+</section>
+
+<!-- CHECKPOINT B -->
+<section class="slide" data-ck="B" data-notes="O B2 é aberto: a IA mostra o trecho que usou. Se o B1 vier baixo, volta no slide da ordem de carga.">
+  <span class="cp"><span>✓ Checkpoint B</span>Sincronização</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <h3 class="lib">Bloco B na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
+      <div class="code-big">SY5K</div>
+      <div class="items">
+        <div><b>B1</b>Começando pelos pedidos: o que acontece?</div>
+        <div><b>B2</b>Em 2 ou 3 frases: por que management command e não view?</div>
+      </div>
+    </div>
+    <div class="painel" data-painel="B"></div>
+  </div>
+</section>
+
+<!-- DIVIDER 5 -->
+<section class="slide redbg" data-b="Health e RLS · 4 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">05</div><div><h1>Health check</h1><div class="tm">4 min · o sistema dizendo se está de pé</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- HEALTH -->
+<section class="slide" data-notes="APIView, porque não é CRUD. Mexe no simulador: banco fora dá 503; CRM dormindo também dá 503, porque não respondeu em 5 s, e pra quem monitora isso é estar fora. 500 seria erro nosso que ninguém tratou; aqui a gente tratou e sabe o que caiu. No exercício, cada um testa trocando a CRM_API_URL no .env.">
+  <div class="kick">core/views.py</div>
+  <h2 style="margin-bottom:18px">GET /api/health/</h2>
+  <div class="row" style="gap:26px">
+<pre class="code" style="flex:1.35;font-size:17px"><span class="k">class</span> <span class="fn">HealthView</span>(APIView):
+    <span class="k">def</span> <span class="fn">get</span>(self, request):
+        corpo = {<span class="s">"status"</span>: <span class="s">"ok"</span>, <span class="s">"database"</span>: <span class="s">"ok"</span>, <span class="s">"crm"</span>: <span class="s">"ok"</span>}
+        <span class="k">try</span>:
+            <span class="k">with</span> connection.cursor() <span class="k">as</span> c:
+                c.execute(<span class="s">"select 1"</span>)
+        <span class="k">except</span> Exception:
+            corpo[<span class="s">"database"</span>] = <span class="s">"fora"</span>
+        <span class="k">try</span>:
+            r = requests.get(<span class="s">f"{settings.CRM_API_URL}/api/v1/health/"</span>,
+                             <span class="hl">timeout=5</span>)
+            r.raise_for_status()
+        <span class="k">except</span> requests.RequestException:
+            corpo[<span class="s">"crm"</span>] = <span class="s">"fora"</span>
+        <span class="k">if</span> <span class="s">"fora"</span> <span class="k">in</span> corpo.values():
+            corpo[<span class="s">"status"</span>] = <span class="s">"degradado"</span>
+            <span class="k">return</span> Response(corpo, status=<span class="hl">503</span>)
+        <span class="k">return</span> Response(corpo)</pre>
+    <div class="col">
+      <div class="ctl" style="grid-template-columns:1fr 1fr;display:grid;gap:12px">
+        <div><div class="lb">Supabase</div><div class="seg" id="hcDb"><button data-v="ok">ok</button><button data-v="fora">fora</button></div></div>
+        <div><div class="lb">API do CRM</div><div class="seg" id="hcCrm"><button data-v="ok">ok</button><button data-v="sono">dormindo</button><button data-v="fora">fora</button></div></div>
+      </div>
+      <div class="browser" style="margin-top:16px"><div class="url">GET <span>/api/health/</span></div><pre class="json" id="hcOut" style="border-radius:0;font-size:19px;min-height:150px"></pre></div>
+      <div class="verdict neu" id="hcVer"></div>
+    </div>
+  </div>
+</section>
+
+<!-- DRF x RLS -->
+<section class="slide dark" data-notes="Fecha o ciclo da aula 2. Hoje o DRF responde pra qualquer um que achar a URL, e o Django passa por cima do RLS. A tranca do DRF (token e filtro por papel) é a aula 5. Por isso nada disso vai pra produção antes da aula 5.">
+  <div class="kick">Duas portas, duas trancas</div>
+  <h2>Como está agora</h2>
+  <div class="g2">
+    <div class="card navy" style="background:#ffffff12"><div class="lab" style="color:var(--gold)">Porta 1 · API do Supabase</div><h3>Trancada</h3><p style="font-size:22px;color:#c9d2dc">RLS ligado em tudo, sem policy: <code>/rest/v1/</code> devolve vazio. As policies por papel voltam na <b>aula 5</b>.</p></div>
+    <div class="card navy f" style="background:#ffffff12;border:3px solid var(--red)"><div class="lab" style="color:var(--gold)">Porta 2 · DRF</div><h3>Aberta</h3><p style="font-size:22px;color:#c9d2dc">O Django conecta como <code>postgres</code> e <b>passa por cima do RLS</b>. Hoje qualquer um que achar a URL vê tudo.</p></div>
+  </div>
+  <div class="note f" style="margin-top:26px">A tranca do DRF é token + filtro por papel, na <b>aula 5</b>. Até lá, a API do BI fica só no seu computador.</div>
+</section>
+
+<!-- CHECKPOINT C -->
+<section class="slide" data-ck="C" data-notes="O C3 é o que mais erra: o count do endpoint lista todo cliente do CRM, inclusive o gêmeo. Únicos é outra conta. Os números da pergunta são inventados de propósito.">
+  <span class="cp"><span>✓ Checkpoint C</span>Limite, health e dados</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <h3 class="lib">Bloco C na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
+      <div class="code-big">HC8M</div>
+      <div class="items">
+        <div><b>C1</b>O erro neste tratamento do 429</div>
+        <div><b>C2</b>CRM dormindo: o que o health check devolve?</div>
+        <div><b>C3</b>Quantos clientes o endpoint lista, e quantos são únicos?</div>
+      </div>
+    </div>
+    <div class="painel" data-painel="C"></div>
+  </div>
+</section>
+
+<!-- EXERCICIO -->
+<section class="slide" data-b="Exercício" data-notes="Enunciado completo em exercicios/aula3.md do template. Os números de conferência ficam com vocês (gabarito), não vão pro slide. Entrega por PR na branch aula-3, com a declaração de IA.">
+  <div class="kick">Exercício · BI da Loja Aurora</div>
+  <h2 style="margin-bottom:16px">A API do BI</h2>
+  <div class="row" style="gap:32px">
+    <div class="check" style="flex:1.45">
+      <label><input type="checkbox"><span>Django + DRF em <code>backend/</code>, conectado ao Supabase pelo <code>.env</code></span></label>
+      <label><input type="checkbox"><span>Models de todas as entidades + <code>Profile</code> + <code>SincronizacaoLog</code>, migrations aplicadas, <b>RLS ligado em tudo</b></span></label>
+      <label><input type="checkbox"><span><code>sincronizar_crm</code>: paginação, 429, upsert por <code>crm_id</code> (pedidos e itens em lote), limpeza e log</span></label>
+      <label><input type="checkbox"><span>Passo <code>deduplicar</code> preenchendo <code>canonico</code></span></label>
+      <label><input type="checkbox"><span>Rodar duas vezes e provar que não duplica</span></label>
+      <label><input type="checkbox"><span><code>GET /api/health/</code> com 200 e com 503 (troca a URL do CRM no <code>.env</code>)</span></label>
+      <label><input type="checkbox"><span>Endpoints de leitura: regiões, vendedores, categorias, produtos, clientes, pedidos com itens</span></label>
+      <label><input type="checkbox"><span>Anotar no PR o <b>total de pedidos</b> e de <b>clientes únicos</b> (a gente confere com o gabarito) · collection do Postman/Insomnia</span></label>
+    </div>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="tree" style="font-size:17px"><span class="dir">bi-aurora/</span>
+├── <span class="dir">backend/</span>
+│   ├── <span class="dir">config/</span>  settings, urls
+│   ├── <span class="dir">crm/</span>     models, cliente,
+│   │            serializers, views,
+│   │            management/
+│   ├── <span class="dir">core/</span>    health check
+│   └── .env.example
+└── <span class="dir">docs/aula3/</span>  prints, IA</div>
+      <div class="note gold" style="font-size:19px">Entrega: PR <code>aula-3</code> com os prints das duas execuções, do health 200 e 503 e da conferência.</div>
+    </div>
+  </div>
+</section>
+
+<!-- EM CASA -->
+<section class="slide" data-b="Fechamento">
+  <div class="kick">Em casa</div>
+  <h2>Pra aprofundar sozinho</h2>
+  <div class="g3" style="gap:22px">
+    <div class="card"><div class="lab" style="color:var(--red)">Sincronização</div><h3>Incremental</h3><p style="font-size:19px"><code>updated_since</code>: puxar só o que mudou desde a última execução boa.</p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Rede</div><h3>Backoff exponencial</h3><p style="font-size:19px">Esperar 1, 2, 4, 8 s em erro 5xx e timeout, com limite de tentativas.</p><p style="font-size:16px;margin-top:8px"><a href="https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html#urllib3.util.Retry">urllib3 · Retry</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">DRF</div><h3>Filtros e busca</h3><p style="font-size:19px"><code>django-filter</code>, <code>SearchFilter</code> e paginação por cursor.</p><p style="font-size:16px;margin-top:8px"><a href="https://www.django-rest-framework.org/api-guide/filtering/">django-rest-framework.org/api-guide/filtering</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">DRF</div><h3>Serializer como porteiro</h3><p style="font-size:19px">Validar o JSON do CRM com um serializer antes de gravar.</p><p style="font-size:16px;margin-top:8px"><a href="https://www.django-rest-framework.org/api-guide/serializers/#validation">api-guide/serializers · validation</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Supabase</div><h3>Modos de conexão</h3><p style="font-size:19px">Direta, session e transaction pooler: quando usar cada um.</p><p style="font-size:16px;margin-top:8px"><a href="https://supabase.com/docs/guides/database/connecting-to-postgres">supabase.com/docs/.../connecting-to-postgres</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Django</div><h3>bulk_create a fundo</h3><p style="font-size:19px"><code>update_conflicts</code>, <code>batch_size</code> e o que ele não faz (signals, <code>save()</code>).</p><p style="font-size:16px;margin-top:8px"><a href="https://docs.djangoproject.com/en/stable/ref/models/querysets/#bulk-create">docs.djangoproject.com · bulk_create</a></p></div>
+  </div>
+</section>
+
+<!-- FECHAMENTO -->
+<section class="slide dark" data-ck="D">
+  <div class="kick">Pra levar</div>
+  <h2>5 frases da aula</h2>
+  <div style="display:grid;gap:14px">
+    <p class="f">1 · O schema nasce da <b>migration</b>. O Supabase só mostra</p>
+    <p class="f">2 · Tabela nova em <code>public</code> nasce sem RLS: <b>liga na hora</b></p>
+    <p class="f">3 · Serializer traduz model ↔ JSON e valida o que chega</p>
+    <p class="f">4 · Upsert por <code>crm_id</code> = rodar duas vezes dá o mesmo banco</p>
+    <p class="f">5 · Fonte externa tem limite, sono e sujeira: <b>timeout, 429 e limpeza</b></p>
+  </div>
+  <div class="row f" style="margin-top:34px;align-items:center">
+    <div class="note" style="flex:1"><b style="color:var(--gold)">Bloco D na ficha</b> · não abriu? código FM3Q<br>O que ficou menos claro hoje?<div style="margin-top:12px"><button class="btn gold" data-libera="D">liberar bloco D</button> <span class="stat" id="libD" style="color:#c9d2dc;margin-left:10px"></span></div></div>
+    <div style="flex:1;text-align:right"><div class="stat" style="color:#c9d2dc">Próxima aula</div><h3 style="font-size:46px">Next + DRF</h3><p style="font-size:21px;color:#c9d2dc">Os 15 mil pedidos viram indicadores e dashboard</p></div>
+  </div>
+</section>
+
+<div class="foot"><span id="fB"></span><span class="nav"><span id="fN"></span><button id="bP" aria-label="Anterior">‹</button><button id="bN" aria-label="Próximo">›</button><button id="bF" aria-label="Tela cheia">⛶</button></span></div>
+<div class="notes" id="notes"></div>
+<div class="prog" id="prog"></div>
+</div>
+
+<script>
+
+
+{
+const stage=document.getElementById('stage');
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+const fit=()=>{const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`translate(-50%,-50%) scale(${s})`};
+addEventListener('resize',fit);fit();
+let lastB='';const blk=slides.map(s=>{if(s.dataset.b)lastB=s.dataset.b;return lastB});
+const frags=i=>[...slides[i].querySelectorAll('.f')].sort((a,b)=>(+(a.dataset.o||0))-(+(b.dataset.o||0)));
+const shown=i=>frags(i).filter(e=>e.classList.contains('v')).length;
+const hooks={};
+const runHook=i=>{const h=slides[i].dataset.hook;if(h&&hooks[h])hooks[h](slides[i],shown(i))};
+function typeCmd(el,instant){const t=el.querySelector('.t');if(!t)return;const full=t.dataset.t;clearInterval(el._iv);
+  if(instant){t.textContent=full;el.classList.add('done');return}
+  t.textContent='';el.classList.remove('done');let k=0;
+  el._iv=setInterval(()=>{t.textContent=full.slice(0,++k);if(k>=full.length){clearInterval(el._iv);setTimeout(()=>el.classList.add('done'),180)}},38)}
+function show(el,instant){el.classList.add('v');if(el.classList.contains('cmd'))typeCmd(el,instant)}
+function hide(el){el.classList.remove('v','done');clearInterval(el._iv);const t=el.querySelector&&el.querySelector('.t');if(t)t.textContent=''}
+const notes=document.getElementById('notes');
+function go(i,all){i=Math.max(0,Math.min(slides.length-1,i));
+  slides[cur].classList.remove('on');cur=i;const s=slides[i];s.classList.add('on');
+  frags(i).forEach(e=>all?show(e,true):hide(e));runHook(i);
+  stage.dataset.th=s.classList.contains('dark')?'dark':s.classList.contains('redbg')?'redbg':'';
+  document.getElementById('fB').textContent=(i?'Aula 3 · '+blk[i]:'');
+  document.getElementById('fN').textContent=(i+1)+' / '+slides.length;
+  document.getElementById('prog').style.width=((i+1)/slides.length*100)+'%';
+  notes.innerHTML=s.dataset.notes?'<b>Nota:</b> '+s.dataset.notes:'<b>Nota:</b> sem notas neste slide.';
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+function next(){const fs=frags(cur),n=shown(cur);if(n<fs.length){show(fs[n]);runHook(cur)}else go(cur+1,false)}
+function prev(){const fs=frags(cur),n=shown(cur);if(n>0){hide(fs[n-1]);runHook(cur)}else go(cur-1,true)}
+document.getElementById('bN').onclick=next;document.getElementById('bP').onclick=prev;
+const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+document.getElementById('bF').onclick=fs;
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
+  else if(e.key==='f'||e.key==='F')fs();
+  else if(e.key==='n'||e.key==='N')notes.classList.toggle('on');
+});
+const fromHash=()=>{const n=parseInt(location.hash.slice(1));return isNaN(n)?0:n-1};
+addEventListener('hashchange',()=>{const n=fromHash();if(n!==cur)go(n,false)});
+
+/* poll */
+document.querySelectorAll('.counter').forEach(c=>{const v=c.querySelector('.val');c.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.textContent=Math.max(0,+v.textContent+ +b.dataset.d)})});
+
+/* quiz */
+document.querySelectorAll('.quiz').forEach(q=>q.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(q.classList.contains('done'))return;q.classList.add('done');
+  q.querySelectorAll('button').forEach(x=>{if(x.dataset.k===q.dataset.ok)x.classList.add('right')});
+  if(b.dataset.k!==q.dataset.ok)b.classList.add('wrong')}));
+
+
+
+/* ===== configuração da aula (troca aqui) ===== */
+const CFG={
+  aula:'aula3',
+  endpoint:'https://script.google.com/macros/s/AKfycbwc3o0lRO_Glexfna6U36x2VRF3WmcMB_JYzWZpqGI7RHtxdv7gBXicH8mZcTKb-mS5/exec',   // URL /exec do Apps Script (a mesma da ficha). Vazio = painel em modo demonstração
+  ficha:'https://azui09.github.io/aulas-tec-ejem/aula3/ficha/',
+  crmApi:''      // URL base da API do CRM, sem barra no fim (ex: https://aurora-crm.onrender.com). Vazio = placeholder
+};
+
+/* ficha e URL do CRM */
+document.getElementById('fichaUrl').textContent=CFG.ficha.replace(/^https?:\/\//,'');
+{const host=CFG.crmApi?CFG.crmApi.replace(/^https?:\/\//,''):'url-da-api-do-crm';
+ document.getElementById('crmHost').textContent=host;
+ document.getElementById('loginCmd').dataset.t=`curl -X POST https://${host}/api/v1/auth/login/ -H "Content-Type: application/json" -d '{"usuario": "nome.sobrenome", "senha": "SUA_SENHA"}'`;}
+
+/* status codes */
+{const T={200:['200 OK','GET que deu certo. É a resposta de quase tudo no BI.'],
+ 201:['201 Created','POST que criou alguma coisa. Na API do BI quase não aparece: ninguém cria pelo front.'],
+ 400:['400 Bad Request','Quem chamou mandou errado. Ex: <code>page_size=900</code> na API do CRM (o máximo é 500).'],
+ 401:['401 Unauthorized','Sem credencial, ou credencial inválida. <b>Hoje:</b> <code>X-API-Key</code> errada no CRM.'],
+ 403:['403 Forbidden','O sistema sabe quem você é, mas você não pode. Vendedor pedindo o ranking de vendedores: <b>aula 5</b>.'],
+ 404:['404 Not Found','Não existe. Ex: <code>?page=999</code>.'],
+ 429:['429 Too Many Requests','Passou do limite. <b>Vai acontecer hoje, com todo mundo.</b> O header <code>Retry-After</code> diz quantos segundos esperar.'],
+ 500:['500 Internal Server Error','O servidor quebrou com um erro que ninguém tratou. Culpa de quem fez a API, não de quem chamou.'],
+ 503:['503 Service Unavailable','Fora do ar ou uma dependência caiu. <b>Hoje:</b> o nosso health check devolve isso quando o banco ou o CRM não respondem.']};
+const bs=[...document.querySelectorAll('#scGrid button')],tip=document.getElementById('scTip');
+bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.classList.toggle('on',x===b));const v=T[b.dataset.c];tip.innerHTML=`<h3>${v[0]}</h3><p style="font-size:23px">${v[1]}</p>`});}
+
+/* connection string */
+{const T={dir:['Direct connection','<code>db.REF.supabase.co:5432</code><br>No plano grátis é <b>só IPv6</b>. Em rede IPv4 (a da faculdade, por exemplo) dá timeout ou <code>could not translate host name</code>.'],
+ ses:['Session pooler · essa','<code>...pooler.supabase.com:5432</code><br>Funciona em <b>IPv4</b>, em qualquer rede. O usuário vira <code>postgres.REF</code>. O Django mantém a conexão aberta, e esse modo deixa.'],
+ tra:['Transaction pooler','<code>...pooler.supabase.com:6543</code><br>Pra serverless, com muita conexão curta. Cada transação pode cair numa conexão diferente, o que atrapalha o Django. Não é pra hoje.']};
+const bs=[...document.querySelectorAll('#cxSeg button')],tip=document.getElementById('cxTip');
+const set=k=>{bs.forEach(b=>b.classList.toggle('on',b.dataset.k===k));tip.innerHTML=`<h3>${T[k][0]}</h3><p style="font-size:21px">${T[k][1]}</p>`};
+bs.forEach(b=>b.onclick=()=>set(b.dataset.k));set('dir');}
+
+/* serializer: lendo x gravando */
+{const M={ler:{f:['Pedido<small>objeto Python, vindo do banco</small>','PedidoSerializer(pedido).data<small>serializa</small>','JSON<small>na resposta</small>'],
+  c:'pedido = Pedido.objects.get(crm_id=<span class="n">1</span>)\nPedidoSerializer(pedido).data\n<span class="c"># {"crm_id": 1, "status": "pago",</span>\n<span class="c">#  "valor_total": "1289.90", "itens": [...]}</span>',
+  t:'<h3>Objeto → JSON</h3><p style="font-size:22px">O model vira dicionário e o DRF devolve JSON. <code>Decimal</code> sai como <b>texto</b>, pra não perder centavo no caminho.</p>'},
+ gravar:{f:['JSON<small>chegou de fora</small>','serializer.is_valid()<small>valida</small>','objeto salvo<small>ou a lista de erros</small>'],
+  c:'s = RegiaoSerializer(data={<span class="s">"crm_id"</span>: <span class="s">"abc"</span>, <span class="s">"nome"</span>: <span class="s">""</span>})\ns.is_valid()   <span class="c"># False</span>\ns.errors\n<span class="c"># {"crm_id": ["A valid integer is required."],</span>\n<span class="c">#  "nome": ["This field may not be blank."]}</span>',
+  t:'<h3>JSON → objeto, com porteiro</h3><p style="font-size:22px">Antes de virar objeto, confere tipo, obrigatório e tamanho. A API do BI quase não recebe POST, mas dá pra usar isso pra validar o que vem do CRM (em casa).</p>'}};
+const bs=[...document.querySelectorAll('#serSeg button')],st=[...document.querySelectorAll('#serFlow .st')];
+const set=k=>{bs.forEach(b=>b.classList.toggle('on',b.dataset.k===k));st.forEach((e,i)=>e.innerHTML=M[k].f[i]);
+  document.getElementById('serCode').innerHTML=M[k].c;document.getElementById('serTip').innerHTML=M[k].t};
+bs.forEach(b=>b.onclick=()=>set(b.dataset.k));set('ler');}
+
+/* simulador do limite (janela deslizante de 60 s, como o throttle do DRF) */
+{const REC=[['regioes',5],['vendedores',20],['categorias',10],['produtos',300],['clientes',1998],['pedidos',15001]];
+const S={ps:'100',rt:'nao',api:'on',to:'90'};let hist=[],clock=0,busy=false,timer=null;
+const $=id=>document.getElementById(id),log=$('limLog');
+const L=(t,c)=>{const d=document.createElement('div');d.className=c||'r';d.textContent=t;log.appendChild(d);while(log.children.length>16)log.firstChild.remove()};
+const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+const segs=()=>{['limPs','limRt','limApi','limTo'].forEach((id,i)=>{const k=['ps','rt','api','to'][i];document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]))})};
+const reset=()=>{clearTimeout(timer);busy=false;hist=[];clock=0;log.innerHTML='<div class="r">// escolhe as opções e aperta sincronizar</div>';$('limReq').textContent='0';$('lim429').textContent='0';$('limT').textContent='0:00';const v=$('limVer');v.className='verdict neu';v.textContent='Escolhe e roda. Rodar de novo logo em seguida mantém o histórico do último minuto.'};
+[['limPs','ps'],['limRt','rt'],['limApi','api'],['limTo','to']].forEach(([id,k])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{if(busy)return;S[k]=b.dataset.v;segs();reset()}));
+$('limRun').onclick=()=>{if(busy)return;busy=true;const ps=+S.ps,fila=[];
+  REC.forEach(([r,n])=>{const pg=Math.ceil(n/ps);for(let p=1;p<=pg;p++)fila.push([r,p,pg])});
+  let req=0,n429=0,ini=clock,primeira=true;
+  if(clock>0){clock+=5;L('// rodando de novo, 5 s depois','r')}
+  const fim=(ok,msg)=>{busy=false;const v=$('limVer');v.className='verdict '+(ok?'ok':'bad');v.innerHTML=msg;$('limT').textContent=mmss(clock-ini)};
+  const passo=()=>{if(!fila.length){L(`ok: ${req} requests, ${n429}x 429, ${mmss(clock-ini)}`,'e');
+      fim(true,`Terminou: <b>${req} requests</b>, ${n429} vez(es) 429, ${mmss(clock-ini)}.`+(n429&&ps===100?' Com <code>page_size=500</code> cai pra ~40 requests.':''));return}
+    const [r,p,pg]=fila[0];
+    if(primeira&&S.api==='sono'){primeira=false;req++;$('limReq').textContent=req;
+      if(+S.to<55){clock+=+S.to;L(`GET ${r} p.${p} ... (a API está acordando)`,'r');L(`ReadTimeout: nada em ${S.to} s`,'x');
+        fim(false,`Morreu na primeira request: a API leva ~1 min pra acordar e o timeout era ${S.to} s.`);return}
+      clock+=55;hist.push(clock);L(`GET ${r} p.${p} → 200 depois de 55 s (acordou)`,'w');fila.shift();timer=setTimeout(passo,60);return}
+    primeira=false;
+    hist=hist.filter(t=>t>clock-60);
+    if(hist.length>=60){const espera=Math.ceil(hist[0]+60-clock);req++;n429++;$('limReq').textContent=req;$('lim429').textContent=n429;
+      L(`GET ${r} p.${p} → 429 · Retry-After: ${espera}`,'x');
+      if(S.rt==='nao'){L('requests.exceptions.HTTPError: 429 Client Error','x');fim(false,`Morreu em <b>${r} p.${p}</b> de ${pg}, depois de ${req} requests. Sem tratar o 429, o <code>raise_for_status()</code> derruba tudo.`);return}
+      clock+=espera;L(`  esperando ${espera} s e pedindo a mesma página de novo`,'w');timer=setTimeout(passo,280);return}
+    req++;hist.push(clock);$('limReq').textContent=req;
+    const dur=(r==='pedidos'?(ps===500?0.5:0.35)+(ps===500?0.4:0.2):0.3);clock+=dur;
+    L(`GET ${r} p.${p}/${pg} → 200`,'e');$('limT').textContent=mmss(clock-ini);fila.shift();timer=setTimeout(passo,ps===100?22:70)};
+  passo()};
+segs();reset();}
+
+/* a conta */
+{const bs=[...document.querySelectorAll('#ctMs button')];
+const fmt=s=>s<90?`≈ ${Math.round(s)} s`:`≈ ${Math.round(s/60)} min`;
+const set=v=>{bs.forEach(b=>b.classList.toggle('on',b.dataset.v===v));const ms=+v;
+  document.getElementById('ctUm').textContent=fmt(45001*2*ms/1000);
+  document.getElementById('ctLote').textContent=fmt((31*3+4)*ms/1000+62*0.15)};
+bs.forEach(b=>b.onclick=()=>set(b.dataset.v));set('25');}
+
+/* duplicados */
+{let feito=false;const t=document.getElementById('dupT'),st=document.getElementById('dupSt');
+document.getElementById('dupRun').onclick=()=>{feito=!feito;const rs=t.querySelectorAll('tr');
+  rs[1].classList.toggle('can',feito);rs[2].classList.toggle('gem',feito);
+  const b=document.getElementById('dupB');b.textContent=feito?'→ 311':'null';b.style.color=feito?'var(--ok)':'#b5bcc5';b.style.fontWeight=feito?'700':'';
+  document.getElementById('dupRun').textContent=feito?'desfazer':'deduplicar';
+  st.innerHTML=feito?'3 linhas no BI, <b>2 clientes únicos</b>. Os 15 pedidos da Marina de Campinas somam pela 311.':'Regra: <b>nome normalizado + cidade</b>. O mais antigo fica de original.'};}
+
+/* health check */
+{const S={db:'ok',crm:'ok'};
+const draw=()=>{[['hcDb','db'],['hcCrm','crm']].forEach(([id,k])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k])));
+  const db=S.db==='ok'?'ok':'fora',crm=S.crm==='ok'?'ok':'fora',ok=db==='ok'&&crm==='ok';
+  const q=v=>`<span class="${v==='ok'?'ok2':'bad'}">"${v}"</span>`;
+  document.getElementById('hcOut').innerHTML=`<span class="${ok?'ok2':'bad'}">HTTP ${ok?'200 OK':'503 Service Unavailable'}</span>\n{\n  <span class="k2">"status"</span>: ${ok?q('ok'):'<span class="bad">"degradado"</span>'},\n  <span class="k2">"database"</span>: ${q(db)},\n  <span class="k2">"crm"</span>: ${q(crm)}\n}`;
+  const v=document.getElementById('hcVer');
+  if(ok){v.className='verdict ok';v.innerHTML='Tudo respondeu: 200.'}
+  else if(S.crm==='sono'&&db==='ok'){v.className='verdict bad';v.innerHTML='O CRM só está dormindo, mas não respondeu em 5 s. Pra quem monitora, isso é <b>fora</b>: 503.'}
+  else{v.className='verdict bad';v.innerHTML=`503 e o corpo diz <b>o que</b> caiu. Um 500 seria erro que ninguém tratou.`}};
+[['hcDb','db'],['hcCrm','crm']].forEach(([id,k])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{S[k]=b.dataset.v;draw()}));
+draw();}
+
+/* painel ao vivo dos checkpoints */
+const PAINEL={key:null,iv:null};
+try{PAINEL.key=localStorage.getItem('ejem-painel-chave')}catch(e){}
+const ITENS={A:[['A1','Serializer'],['A2','Tabela sem RLS']],B:[['B1','Ordem de carga'],['B2','Command (aberta)']],C:[['C1','Bug do 429'],['C2','Health check'],['C3','Clientes únicos']]};
+function pinta(el,b,j){const it=ITENS[b];
+  const bars=it.map(([k,nome])=>{const v=(j.itens||{})[k]||{n:0,pct:0},p=Math.round((v.pct||0)*100),cl=p>=70?'':p>=40?'mid':'low';
+    return `<div class="bar ${v.n?cl:''}"><div class="l"><span>${k} · ${nome}</span><span>${v.n?p+'%':'–'}</span></div><div class="t"><i style="width:${v.n?p:0}%"></i></div></div>`}).join('');
+  el.innerHTML=`<div class="tp"><h3>Ao vivo · bloco ${b}</h3><div style="text-align:right"><div class="n">${j.enviaram||0}</div><div class="stat">enviaram</div></div></div>${bars}<div class="msg">${j.msg||('bloco liberado pra turma · atualizado às '+new Date().toLocaleTimeString('pt-BR').slice(0,5))}</div>`}
+function consulta(el){const b=el.dataset.painel;
+  if(!CFG.endpoint){const fake={enviaram:12,itens:{}};ITENS[b].forEach(([k],i)=>fake.itens[k]={n:12,pct:[.83,.58,.92,.5,.75][i%5]});fake.msg='modo demonstração: configure o endpoint no topo do script';pinta(el,b,fake);return}
+  fetch(`${CFG.endpoint}?acao=agregados&aula=${CFG.aula}&bloco=${b}&chave=${encodeURIComponent(PAINEL.key||'')}&t=${Date.now()}`).then(r=>r.json()).then(j=>{
+    if(!j.ok){if(j.erro==='chave'){PAINEL.key=null;try{localStorage.removeItem('ejem-painel-chave')}catch(e){}abre(el,'Chave recusada.')}else pinta(el,b,{enviaram:0,msg:'erro: '+j.erro});return}
+    pinta(el,b,j)}).catch(()=>pinta(el,b,{enviaram:0,msg:'sem contato com o servidor'}))}
+function pedeChave(){if(!CFG.endpoint)return true;if(PAINEL.key)return true;const k=prompt('Chave do professor (PROF_KEY do Apps Script)');if(!k)return false;PAINEL.key=k.trim();try{localStorage.setItem('ejem-painel-chave',PAINEL.key)}catch(e){}return true}
+function libera(b){
+  if(!CFG.endpoint)return Promise.resolve({ok:true,demo:true});
+  return fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'liberar',aula:CFG.aula,bloco:b,chave:PAINEL.key||''})}).then(r=>r.json()).then(j=>{
+    if(!j.ok&&j.erro==='chave'){PAINEL.key=null;try{localStorage.removeItem('ejem-painel-chave')}catch(e){}}
+    return j}).catch(()=>({ok:false,erro:'sem contato com o servidor'}))}
+function abre(el,msg){const b=el.dataset.painel;
+  el.innerHTML=`<div class="tp"><h3>Painel ao vivo</h3></div><p style="font-size:21px;color:var(--mut);margin:20px 0">${msg||'Libera o bloco '+b+' na ficha de todo mundo e mostra quantos enviaram e a taxa de acerto por item.'}</p><button class="btn red">liberar bloco ${b} e abrir painel</button>`;
+  el.querySelector('button').onclick=()=>{if(!pedeChave())return;const bt=el.querySelector('button');bt.textContent='liberando...';
+    libera(b).then(j=>{
+      if(!j.ok){abre(el,j.erro==='chave'?'Chave recusada. Tenta de novo.':'Não consegui liberar ('+j.erro+'). Passa o código do slide pra turma.');return}
+      el.dataset.vivo='1';el.dataset.lib=j.demo?'demo':'1';consulta(el);clearInterval(PAINEL.iv);
+      PAINEL.iv=setInterval(()=>{if(el.closest('.slide').classList.contains('on'))consulta(el)},8000)})}}
+document.querySelectorAll('.painel').forEach(el=>abre(el));
+document.querySelectorAll('[data-libera]').forEach(bt=>bt.onclick=()=>{if(!pedeChave())return;const b=bt.dataset.libera,st=document.getElementById('lib'+b);st.textContent='liberando...';
+  libera(b).then(j=>{st.textContent=j.ok?(j.demo?'modo demonstração':'liberado pra turma'):(j.erro==='chave'?'chave recusada':'falhou: passa o código')})});
+
+
+go(fromHash(),false);
+}
+</script>
+</body>
+</html>
