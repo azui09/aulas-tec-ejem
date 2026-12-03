@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aula 4: Next + DRF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: aula de laboratório, direta, cada slide é uma coisa só
+IDEA: o terminal e o editor do aluno, projetados no telão
+PICTURE: terminais que digitam, simuladores e quizzes no lugar de bullets
+COLOUR and TYPE: identidade EJEM (marinho, vermelho, dourado, cinza claro), Oswald + Inter + JetBrains Mono
+LAYOUT: palco 16:9 fixo de 1600x900 escalado pra tela, rodapé com bloco e progresso
+*/
+:root{--navy:#0F1B2A;--navy2:#22303F;--red:#A91B2E;--red2:#C8283F;--gold:#C49A4A;--bg:#F1F1F1;--ink:#0F1B2A;--mut:#5B6573;--pink:#F8E5E8;--ok:#1F8A5B;--okbg:#E2F3EA;--bad:#B3261E;--term:#0B1320}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#070b12;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;background:var(--bg)}
+.slide{position:absolute;inset:0;display:none;padding:64px 96px 90px;background:var(--bg)}
+.slide.on{display:flex;flex-direction:column;justify-content:center;animation:in .35s ease}
+.slide>.kick,.slide>.cp{align-self:flex-start}
+@keyframes in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.f{transition:none!important}}
+.dark{background:linear-gradient(135deg,#0B1522,#26333F);color:#fff}
+.redbg{background:var(--red);color:#fff}
+.kick{font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--red);padding-bottom:10px;position:relative;display:inline-block}
+.kick::after{content:"";position:absolute;left:0;bottom:0;width:56px;height:4px;background:var(--red)}
+.dark .kick{color:var(--gold)}.dark .kick::after{background:var(--gold)}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;margin:0;line-height:1.05}
+h2{font-size:62px;text-transform:uppercase;margin:12px 0 30px;font-weight:700}
+h3{font-size:30px;font-weight:600}
+p,li{font-size:25px;line-height:1.45;margin:0}
+.lead{font-size:28px;color:var(--mut);max-width:1150px}
+.dark .lead{color:#c9d2dc}
+code,.mono{font-family:"JetBrains Mono",monospace}
+p code,li code,td code,.card code,.tip code{background:#e3e5e9;padding:1px 8px;border-radius:6px;font-size:.88em}
+.dark p code,.dark li code{background:#ffffff1f}
+.row{display:flex;gap:32px;align-items:stretch}
+.col{flex:1}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.card{background:#fff;border-radius:16px;padding:28px 30px;box-shadow:0 2px 0 #0000000d,0 10px 30px #0f1b2a12}
+.card.navy{background:var(--navy);color:#fff}.card.red{background:var(--red);color:#fff}.card.gold{background:var(--gold);color:var(--navy)}
+.card .lab{font:700 14px Inter;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-bottom:10px}
+.card h3{margin-bottom:10px}
+.note{background:var(--pink);border-left:8px solid var(--red);border-radius:0 12px 12px 0;padding:20px 28px;font-size:25px;font-weight:600}
+.note.gold{background:#f6eedf;border-color:var(--gold)}
+.note.ok{background:var(--okbg);border-color:var(--ok)}
+.dark .note{background:#ffffff14;color:#fff}
+.badge{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;font:700 22px Inter;flex:none}
+.badge.n{background:var(--navy);color:#fff}.badge.g{background:var(--gold);color:var(--navy)}
+/* fragments */
+.f{opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}
+.f.v{opacity:1;transform:none}
+/* terminal */
+.term{background:var(--term);border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #0006;color:#dfe6ee;font:21px/1.5 "JetBrains Mono",monospace}
+.term .bar{background:#1a2433;padding:10px 16px;display:flex;align-items:center;gap:8px;font:600 14px Inter;color:#8d9aab}
+.term .bar i{width:13px;height:13px;border-radius:50%;background:#ff5f57}.term .bar i:nth-child(2){background:#febc2e}.term .bar i:nth-child(3){background:#28c840;margin-right:10px}
+.term .body{padding:18px 22px;white-space:pre-wrap}
+.cmd .p{color:#6fd39c}.cmd .p.v{color:#e5c07b}
+.cmd .t{color:#fff}
+.cmd .o{display:none;color:#9fb0c3;margin:2px 0 10px}
+.cmd.done .o{display:block}
+.cmd:not(.done) .t::after{content:"";display:inline-block;width:11px;height:22px;background:#fff;vertical-align:-4px;margin-left:2px;animation:blink 1s steps(1) infinite}
+.cmd.v:not(.done) .t::after{display:inline-block}
+.cmd:not(.v) .t::after{display:none}
+@keyframes blink{50%{opacity:0}}
+.cm{color:#6b7a8c}
+.hl{color:#e5c07b}.gr{color:#6fd39c}.rd{color:#ff7b72}.bl{color:#79b8ff}
+/* code */
+pre.code{margin:0;background:var(--term);color:#dfe6ee;border-radius:14px;padding:22px 26px;font:20px/1.55 "JetBrains Mono",monospace;white-space:pre;overflow:hidden}
+.k{color:#ff7b72}.s{color:#e5c07b}.c{color:#6b7a8c}.fn{color:#79b8ff}.n{color:#d2a8ff}
+pre .line{display:block;border-radius:6px;margin:0 -10px;padding:0 10px}
+pre .line.f:not(.v){display:none}
+pre .add{background:#1f8a5b33}
+pre .del{background:#b3261e33;text-decoration:line-through;text-decoration-color:#ff7b72}
+/* quiz */
+.quiz .q{font:600 30px/1.3 Inter;margin-bottom:24px;max-width:1300px}
+.quiz .ops{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.quiz button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:18px 22px;font:500 23px/1.35 Inter;display:flex;gap:16px;align-items:center;transition:.2s}
+.quiz button:hover{border-color:var(--navy)}
+.quiz button b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--navy);color:#fff;flex:none;font-size:20px}
+.quiz button.right{border-color:var(--ok);background:var(--okbg)}.quiz button.right b{background:var(--ok)}
+.quiz button.wrong{border-color:var(--bad);background:#fbe9e7}.quiz button.wrong b{background:var(--bad)}
+.quiz .exp{display:none;margin-top:22px}
+.quiz.done .exp{display:block}
+.quiz.small .q{font-size:25px;margin-bottom:16px}.quiz.small .ops{grid-template-columns:1fr;gap:10px}.quiz.small button{font-size:20px;padding:12px 16px}
+.cp{display:inline-flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:999px;padding:8px 20px 8px 8px;font:600 18px Inter;margin-bottom:6px}
+.cp span{background:var(--gold);color:var(--navy);border-radius:999px;padding:4px 14px;font-weight:700}
+/* buttons */
+.btn{all:unset;cursor:pointer;background:var(--navy);color:#fff;font:600 20px Inter;padding:12px 22px;border-radius:12px;display:inline-flex;align-items:center;gap:10px}
+.btn:hover{background:var(--red)}
+.btn.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.btn.red{background:var(--red)}.btn.gold{background:var(--gold);color:var(--navy)}
+.btn:focus-visible,.quiz button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+/* footer */
+.foot{position:absolute;left:96px;right:96px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font:600 15px Inter;color:#8a929c;z-index:5;pointer-events:none}
+.foot .nav{pointer-events:auto;display:flex;gap:8px;align-items:center}
+.foot button{all:unset;cursor:pointer;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:#0f1b2a14;font-size:20px;color:inherit}
+.foot button:hover{background:#0f1b2a30}
+.stage[data-th=dark] .foot,.stage[data-th=redbg] .foot{color:#ffffffa0}
+.stage[data-th=dark] .foot button,.stage[data-th=redbg] .foot button{background:#ffffff1c}
+.prog{position:absolute;left:0;bottom:0;height:6px;background:var(--red);transition:width .3s;z-index:6}
+.stage[data-th=redbg] .prog{background:var(--gold)}
+.notes{position:absolute;left:96px;right:96px;bottom:72px;background:#0f1b2aee;color:#fff;border-radius:14px;padding:20px 26px;font:500 21px/1.45 Inter;z-index:7;display:none}
+.notes.on{display:block}
+.notes b{color:var(--gold)}
+/* section divider */
+.sec{display:flex;align-items:center;height:100%;padding:0 0 0 40px}
+.sec .num{font:700 220px Oswald,Impact,sans-serif;line-height:.8;color:#ffffff22;margin-right:40px}
+.sec h1{font-size:120px;text-transform:uppercase}
+.sec .tm{font:600 26px Inter;color:#ffffffc0;margin-top:14px}
+.rail{position:absolute;left:44px;top:60px;bottom:60px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font:700 14px Inter;letter-spacing:.12em;color:var(--gold)}
+.rail span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.rail i{flex:1;width:2px;background:#ffffff40;margin:16px 0}
+.logo{position:absolute;right:120px;top:50%;transform:translateY(-50%);width:380px}
+/* misc widgets */
+.tree{font:21px/1.5 "JetBrains Mono",monospace;background:#fff;border-radius:14px;padding:22px 26px;white-space:pre;box-shadow:0 10px 30px #0f1b2a12}
+.tree .dir{color:var(--red);font-weight:600}
+.tree .hot{cursor:pointer;border-radius:6px;padding:0 6px;margin:0 -6px}
+.tree .hot:hover,.tree .hot.sel{background:var(--gold);color:var(--navy)}
+.hot2{display:inline-block;cursor:pointer;border-radius:6px;outline:2px dashed #e5c07b88;outline-offset:1px}
+.hot2:hover,.hot2.sel{background:#e5c07b33;outline-style:solid}
+.tip{background:#fff;border-radius:16px;padding:26px 30px;box-shadow:0 10px 30px #0f1b2a12;font-size:24px;line-height:1.45;min-height:170px}
+.tip h3{color:var(--red);margin-bottom:8px}
+.counter{display:flex;align-items:center;gap:18px}
+.counter .val{font:700 64px Oswald,Impact,sans-serif;width:90px;text-align:center;color:var(--red)}
+.counter button{all:unset;cursor:pointer;width:52px;height:52px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 28px Inter}
+.counter button:hover{background:var(--red)}
+.flow{display:flex;align-items:center;gap:14px}
+.flow .st{flex:1;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:16px;text-align:center;font:600 21px Inter;transition:.25s}
+.flow .st small{display:block;font:500 16px Inter;color:var(--mut);margin-top:4px}
+.flow .st.on{border-color:var(--red);background:var(--pink);transform:translateY(-6px)}
+.flow .st.past{border-color:var(--navy)}
+.flow .ar{font:700 30px Inter;color:#b5bcc5}
+.zone{background:#fff;border:3px dashed #c6ccd3;border-radius:16px;padding:18px;min-height:330px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px;transition:.2s}
+.zone.over{border-color:var(--red);background:var(--pink)}
+.zone h3{width:100%;margin-bottom:4px}
+.chip{background:var(--navy);color:#fff;font:600 20px "JetBrains Mono",monospace;padding:10px 16px;border-radius:10px;cursor:grab;user-select:none;border:3px solid transparent}
+.chip.sel{border-color:var(--gold)}
+.chip.right{background:var(--ok)}.chip.wrong{background:var(--bad)}
+.pool{display:flex;flex-wrap:wrap;gap:12px;min-height:60px;margin-bottom:22px}
+.browser{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #0f1b2a22}
+.browser .url{background:#e6e9ee;padding:14px 18px;font:500 22px "JetBrains Mono",monospace;display:flex;gap:12px;align-items:center}
+.browser .url span{background:#fff;border-radius:999px;padding:6px 18px;flex:1}
+.browser .pg{padding:30px;font-size:24px;min-height:300px}
+.log{background:var(--term);color:#9fb0c3;border-radius:14px;padding:16px 20px;font:18px/1.6 "JetBrains Mono",monospace;height:330px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.log .e{color:#6fd39c}.log .r{color:#dfe6ee}.log .x{color:#ff7b72}
+.seg{display:flex;gap:10px;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;font:600 22px "JetBrains Mono",monospace;padding:10px 18px;border-radius:10px;background:#fff;border:3px solid #dde1e6}
+.seg button.on{border-color:var(--red);background:var(--pink)}
+.err{background:#fff;border-top:8px solid var(--bad);border-radius:14px;padding:24px 28px;box-shadow:0 14px 40px #0f1b2a22}
+.err h3{color:var(--bad);font:700 24px Inter;margin-bottom:10px}
+.err pre{margin:0;font:19px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;color:#3a2a2a}
+.big{font:700 96px Oswald,Impact,sans-serif;color:var(--red);line-height:1}
+.stat{font:600 20px Inter;color:var(--mut)}
+table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;border-radius:14px;overflow:hidden}
+.tb td,.tb th{padding:14px 20px;border-bottom:1px solid #e6e9ee;text-align:left}
+.tb th{background:var(--navy);color:#fff;font:600 18px Inter;letter-spacing:.04em;text-transform:uppercase}
+.tb tr.on td{background:var(--pink)}
+.check label{display:flex;gap:16px;align-items:flex-start;font-size:23px;line-height:1.4;padding:12px 0;border-bottom:1px solid #e3e6ea;cursor:pointer}
+.check input{width:26px;height:26px;accent-color:var(--red);margin-top:3px;flex:none}
+.check input:checked+span{color:var(--mut);text-decoration:line-through}
+.tag{display:inline-block;font:700 14px Inter;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:6px;background:var(--navy);color:#fff;margin-right:8px;vertical-align:3px}
+.tag.n{background:#000}.tag.d{background:var(--red)}
+.arch{position:relative;height:420px}
+.arch .nd{position:absolute;width:230px;height:112px;background:#ffffff12;border:3px solid #ffffff30;border-radius:16px;padding:14px 16px;transition:.25s}
+.arch .nd b{display:block;font:600 24px Oswald,Impact,sans-serif;letter-spacing:.02em}
+.arch .nd small{font:500 16px Inter;color:#b9c4cf}
+.arch .nd.on{background:var(--red);border-color:#fff;transform:translateY(-6px);box-shadow:0 12px 30px #0008}
+.arch .nd.ext{border-style:dashed}
+.arch svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.aulas{display:flex;gap:10px;margin-top:8px}
+.aulas button{all:unset;cursor:pointer;font:600 19px Inter;color:#fff;padding:10px 16px;border-radius:10px;background:#ffffff18;border:2px solid #ffffff30}
+.aulas button.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.mem{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:20px}
+.mem div{background:#fff;border-radius:14px;padding:16px 20px;text-align:center;font:600 18px Inter;color:var(--mut)}
+.mem b{display:block;font:700 60px Oswald,Impact,sans-serif;color:var(--navy)}
+.mem div.flash{animation:fl .5s}
+@keyframes fl{from{background:#f6eedf}to{background:#fff}}
+.nest{border:3px solid var(--navy);border-radius:16px;padding:18px 22px;font:600 22px Inter}
+.nest .nest{margin-top:14px;border-color:var(--red)}
+.nest .nest .nest{border-color:var(--gold);background:#fff}
+.hand{font:600 24px Inter;display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:16px 24px;margin-bottom:14px}
+.cpu{height:22px;background:#e3e6ea;border-radius:999px;overflow:hidden;margin:14px 0}
+.cpu i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--bad));transition:width .1s}
+.timer{font:700 120px Oswald,Impact,sans-serif;color:var(--red);text-align:center;line-height:1}
+.qm{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--navy);font:700 40px Oswald,Impact,sans-serif;margin-right:18px;vertical-align:middle}
+/* ===== aula 2: widgets novos ===== */
+.mer{position:relative;width:1408px;height:560px}
+.mer svg{position:absolute;inset:0;width:100%;height:100%}
+.mer .ent rect.hd{fill:var(--navy)}
+.mer .ent rect.bd{fill:#fff;stroke:#c6ccd3;stroke-width:2}
+.mer .ent text{font:500 17px "JetBrains Mono",monospace;fill:var(--ink)}
+.mer .ent text.tt{font:700 21px Oswald,Impact,sans-serif;fill:#fff;letter-spacing:.02em}
+.mer .ent text.pk{font-weight:700;fill:var(--red)}
+.mer .ent text.fk{fill:#2A5FA8}
+.mer .ent text.cm{fill:var(--gold);font-weight:700}
+.mer .ent.fato rect.hd{fill:var(--red)}
+.mer .ent.fato rect.bd{stroke:var(--red);stroke-width:3}
+.mer .ed line,.mer .ed path{stroke:var(--navy);stroke-width:3;fill:none}
+.mer .ed .opt{stroke-dasharray:8 6}
+.mer .ed text{font:700 18px Inter;fill:var(--red)}
+.mer .f{transition:opacity .35s}
+.leg{display:flex;gap:26px;font:600 18px Inter;color:var(--mut);margin-top:6px}
+.leg span b{font-family:"JetBrains Mono",monospace}
+/* perguntas x recursos */
+.qlist{display:grid;gap:12px}
+.qlist button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:14px 20px;font:600 22px Inter;transition:.2s}
+.qlist button:hover{border-color:var(--navy)}
+.qlist button.on{border-color:var(--red);background:var(--pink)}
+.res{display:flex;flex-wrap:wrap;gap:12px}
+.res span{font:600 21px "JetBrains Mono",monospace;background:#fff;border:3px solid #dde1e6;border-radius:10px;padding:10px 16px;color:#9aa3ad;transition:.25s}
+.res span.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* json com hotspots */
+.json{background:var(--term);color:#dfe6ee;border-radius:0 0 14px 14px;padding:18px 24px;font:18px/1.5 "JetBrains Mono",monospace;white-space:pre;margin:0}
+.json .k2{color:#79b8ff}.json .s{color:#e5c07b}.json .n{color:#d2a8ff}
+.json .hot2{outline-color:#e5c07b66}
+/* sincronização crm_id */
+.sync{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.sync table{width:100%;border-collapse:collapse;font:500 19px "JetBrains Mono",monospace}
+.sync th{background:var(--navy);color:#fff;font:600 15px Inter;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:10px 14px}
+.sync td{padding:8px 14px;border-bottom:1px solid #eef0f3}
+.sync tr.dup td{background:#fbe9e7;color:var(--bad)}
+.sync tr.upd td{background:#f6eedf}
+.sync tr.new td{animation:fl .6s}
+.sync .wrap{max-height:396px;overflow:hidden}
+/* estrela */
+.star{position:relative;width:1408px;height:520px}
+.star svg{position:absolute;inset:0;width:100%;height:100%}
+.star svg line{stroke:#c6ccd3;stroke-width:4;transition:.25s}
+.star svg line.on{stroke:var(--red);stroke-width:6}
+.star .nd{position:absolute;width:250px;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:12px 16px;text-align:center;transition:.25s;transform:translate(-50%,-50%)}
+.star .nd b{display:block;font:700 26px Oswald,Impact,sans-serif}
+.star .nd small{font:500 16px "JetBrains Mono",monospace;color:var(--mut)}
+.star .nd.on{border-color:var(--red);background:var(--pink);transform:translate(-50%,-56%)}
+.star .nd.fato{background:var(--red);border-color:var(--red);color:#fff;width:300px}
+.star .nd.fato small{color:#ffd9de}
+/* menu do supabase */
+.sbm{background:#1c1c1c;border-radius:14px;padding:16px;display:grid;gap:6px;align-content:start}
+.sbm button{all:unset;cursor:pointer;color:#bbb;font:500 21px Inter;padding:12px 16px;border-radius:8px;display:flex;gap:12px;align-items:center}
+.sbm button:hover{background:#2a2a2a;color:#fff}
+.sbm button.on{background:#2a2a2a;color:#3ECF8E}
+.sbm .ttl{color:#3ECF8E;font:700 18px Inter;letter-spacing:.06em;text-transform:uppercase;padding:6px 16px 12px}
+/* simulador RLS */
+.rls{display:grid;grid-template-columns:430px 1fr;gap:30px}
+.ctl{display:grid;gap:16px;align-content:start}
+.ctl .lb{font:700 14px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.ctl .seg button{font-size:18px;padding:8px 14px}
+.rows{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.rows table{width:100%;border-collapse:collapse;font:500 19px "JetBrains Mono",monospace}
+.rows th{background:var(--navy);color:#fff;font:600 15px Inter;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:10px 14px}
+.rows td{padding:8px 14px;border-bottom:1px solid #eef0f3}
+.rows .vazio{padding:30px;text-align:center;font:600 24px "JetBrains Mono",monospace;color:var(--mut)}
+.verdict{border-radius:12px;padding:14px 20px;font:700 22px Inter;margin-top:14px}
+.verdict.bad{background:#fbe9e7;color:var(--bad)}
+.verdict.ok{background:var(--okbg);color:var(--ok)}
+.verdict.neu{background:#e9edf2;color:var(--navy)}
+.curl{background:var(--term);color:#dfe6ee;border-radius:14px;padding:14px 20px;font:16px/1.5 "JetBrains Mono",monospace;white-space:pre;margin-bottom:14px}
+/* checkpoint da ficha */
+.ckp{display:grid;grid-template-columns:1fr 560px;gap:40px;align-items:start}
+.code-big{font:700 56px "JetBrains Mono",monospace;letter-spacing:.12em;color:var(--red);line-height:1;margin:4px 0 22px}
+.ckp h3.lib{font-size:44px;margin:8px 0 6px}
+.items{display:grid;gap:10px}
+.items div{background:#fff;border-radius:12px;padding:12px 18px;font:500 21px Inter;display:flex;gap:14px;align-items:center}
+.items div b{font:700 18px "JetBrains Mono",monospace;color:var(--red);flex:none}
+.painel{background:#fff;border-radius:16px;padding:22px 26px;box-shadow:0 10px 30px #0f1b2a12;min-height:420px}
+.painel .tp{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.painel .tp h3{font-size:26px}
+.painel .n{font:700 64px Oswald,Impact,sans-serif;color:var(--navy);line-height:1}
+.painel .bar{margin:12px 0}
+.painel .bar .l{display:flex;justify-content:space-between;font:600 18px Inter;margin-bottom:5px}
+.painel .bar .t{height:20px;background:#e9edf2;border-radius:999px;overflow:hidden}
+.painel .bar .t i{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .5s}
+.painel .bar.mid .t i{background:var(--gold)}
+.painel .bar.low .t i{background:var(--bad)}
+.painel .msg{font:500 17px Inter;color:var(--mut);margin-top:10px}
+.qr{background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 30px #0f1b2a12;display:grid;place-items:center}
+.qr img{width:300px;height:300px;image-rendering:pixelated}
+.url-big{font:700 30px "JetBrains Mono",monospace;color:var(--navy);word-break:break-all}
+
+/* ===== aula 3: widgets novos ===== */
+.sc{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.sc button{all:unset;cursor:pointer;text-align:center;font:700 40px "JetBrains Mono",monospace;padding:16px 0;border-radius:14px;background:#fff;border:3px solid #dde1e6;transition:.2s}
+.sc button.c2{color:var(--ok)}.sc button.c4{color:#9a7429}.sc button.c5{color:var(--bad)}
+.sc button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.sc button:focus-visible,.seg button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.log .w{color:#e5c07b}
+.mem b{font-size:52px}
+.json .bad{color:#ff7b72}.json .ok2{color:#6fd39c}
+#dupT tr.can td{background:var(--okbg)}
+#dupT tr.gem td{background:#f6eedf}
+
+
+/* ===== aula 4: widgets novos ===== */
+.sw{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.sw .hd{background:#1b1b1b;color:#fff;padding:12px 18px;font:600 18px Inter;display:flex;justify-content:space-between;align-items:center}
+.sw .hd span{font:600 14px Inter;color:#85ea2d}
+.sw .op{display:flex;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid #eef0f3;font:500 19px "JetBrains Mono",monospace}
+.sw .op i{font:700 14px Inter;font-style:normal;color:#fff;background:#61affe;border-radius:6px;padding:4px 10px}
+.sw .bd{padding:14px 18px;font:500 17px/1.5 "JetBrains Mono",monospace;min-height:190px}
+.sw .bd .lb{font:700 13px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:6px 0 4px}
+.sw .bd .wn{color:#9a7429}
+.sw .bd .cd{display:inline-block;font:700 15px Inter;border-radius:6px;padding:2px 8px;margin-right:8px;background:#e9edf2}
+.sw .bd .cd.ok{background:var(--okbg);color:var(--ok)}.sw .bd .cd.bad{background:#fbe9e7;color:var(--bad)}
+.rd{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;display:grid;grid-template-columns:200px 1fr;overflow:hidden;min-height:300px}
+.rd .nav{background:#fafafa;border-right:1px solid #eef0f3;padding:14px;font:500 16px Inter;display:grid;gap:8px;align-content:start;color:var(--mut)}
+.rd .nav b{color:var(--ink)}
+.rd .ct{padding:18px 22px;font-size:19px}
+.grp{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grp table{width:100%;border-collapse:collapse;font:500 18px "JetBrains Mono",monospace;background:#fff;border-radius:12px;overflow:hidden}
+.grp th{background:var(--navy);color:#fff;font:600 14px Inter;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:9px 12px}
+.grp td{padding:7px 12px;border-bottom:1px solid #eef0f3;transition:.25s}
+.grp tr.g1 td{background:#e7eef8}.grp tr.g2 td{background:#f6eedf}.grp tr.g3 td{background:#f3e6f4}
+.grp tr.x td{color:#b5bcc5;text-decoration:line-through}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 6px 20px #0f1b2a10;border-top:5px solid var(--red)}
+.kpi .lb{font:700 13px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.kpi .vl{font:700 34px Oswald,Impact,sans-serif;margin-top:4px;color:var(--navy)}
+.kpi .vl.sk{color:transparent;background:linear-gradient(90deg,#e9edf2,#f5f6f8,#e9edf2);background-size:200% 100%;border-radius:8px;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.dash{background:#f7f8fa;border-radius:16px;padding:18px 20px;box-shadow:0 10px 30px #0f1b2a12}
+.dash .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.dash .top h3{font-size:26px}
+.chart{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 20px #0f1b2a10}
+.chart .tt{font:700 13px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.chart svg{display:block;width:100%}
+.state{display:grid;place-items:center;text-align:center;min-height:180px;border-radius:14px;font:600 22px Inter;padding:20px}
+.state.erro{background:#fbe9e7;color:var(--bad)}.state.vazio{background:#e9edf2;color:var(--navy)}
+.cons{background:#242424;color:#e6e6e6;border-radius:0 0 14px 14px;font:16px/1.55 "JetBrains Mono",monospace;padding:12px 16px;min-height:120px;white-space:pre-wrap}
+.cons .er{color:#ff8a80;background:#3b1e1e;display:block;padding:4px 8px;border-radius:6px;margin:3px 0}
+.cons .okc{color:#9be7b4}
+.dv{display:flex;gap:6px;background:#e6e9ee;padding:8px 10px 0}
+.dv span{font:600 14px Inter;color:#5b6573;padding:6px 12px;border-radius:8px 8px 0 0}
+.dv span.on{background:#242424;color:#fff}
+.files{font:20px/1.55 "JetBrains Mono",monospace;background:#fff;border-radius:14px;padding:18px 22px;white-space:pre;box-shadow:0 10px 30px #0f1b2a12}
+.files .dir{color:var(--red);font-weight:600}
+.files .hot{cursor:pointer;border-radius:6px;padding:0 6px;margin:0 -6px;transition:.2s}
+.files .hot:hover,.files .hot.sel{background:var(--gold);color:var(--navy)}
+.files .hot.muda{background:var(--red);color:#fff}
+.vars{display:grid;gap:10px}
+.vars button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:12px;padding:12px 16px;font:600 19px "JetBrains Mono",monospace;transition:.2s}
+.vars button.on{border-color:var(--red);background:var(--pink)}
+.fmt{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.fmt .in{background:var(--term);color:#e5c07b;border-radius:12px;padding:14px 18px;font:600 22px "JetBrains Mono",monospace}
+.fmt .out{background:#fff;border-radius:12px;padding:14px 18px;font:700 26px Inter;color:var(--navy);box-shadow:0 6px 20px #0f1b2a10}
+.fmt .ar{font:700 30px Inter;color:#b5bcc5}
+.layer{display:grid;gap:12px}
+.layer div{background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:12px 18px;font:600 21px Inter;display:flex;justify-content:space-between;align-items:center;transition:.25s}
+.layer div small{font:500 16px "JetBrains Mono",monospace;color:var(--mut)}
+.layer div.on{border-color:var(--red);background:var(--pink)}
+.layer div.src{background:var(--navy);color:#fff;border-color:var(--navy)}
+.layer div.src small{color:#c9d2dc}
+.callers{display:flex;gap:10px;flex-wrap:wrap}
+
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+<!-- CAPA -->
+<section class="slide" style="padding:0" data-b="Abertura">
+  <div style="position:absolute;inset:0 auto 0 0;width:640px;background:linear-gradient(160deg,#0B1522,#2B3846)">
+    <svg viewBox="0 0 200 220" style="position:absolute;left:120px;top:250px;width:400px" aria-label="Logo EJEM"><g fill="#A91B2E"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+  </div>
+  <div style="position:absolute;left:740px;right:90px;top:270px">
+    <div class="kick">Trilha de aprofundamento · Tecnologia EJEM</div>
+    <h1 style="font-size:110px;color:var(--red);margin-top:26px;text-transform:uppercase">Aula 4</h1>
+    <h1 style="font-size:88px;text-transform:uppercase">Next + DRF</h1>
+    <div style="height:4px;background:var(--gold);margin:30px 0 24px;width:100%"></div>
+    <p style="font-size:30px;font-weight:600">Os 15 mil pedidos viram indicadores e dashboard</p>
+    <p style="font-size:22px;color:var(--mut);margin-top:12px">Use → e ← pra navegar · F tela cheia · N notas</p>
+  </div>
+</section>
+
+<!-- ROTEIRO -->
+<section class="slide" data-notes="Primeira aula com front e back conversando. Antes de começar: acorda a API do CRM (abre /api/v1/health/) e confere se o seu backend da aula 3 está com os dados carregados. Quem não terminou a sincronização da aula 3 acompanha pelo telão e faz em casa.">
+  <div class="kick">Hoje</div>
+  <h2>Como vai ser</h2>
+  <div class="row" style="gap:60px">
+    <div class="col" style="flex:1.3">
+      <div style="display:grid;gap:14px">
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">1</span>O contrato da API</span><span class="stat">6 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">2</span>Endpoints de KPI</span><span class="stat">11 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">3</span>Front conversando com o back</span><span class="stat">11 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">4</span>Dashboard</span><span class="stat">8 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">5</span>Arquitetura: onde mora cada coisa</span><span class="stat">4 min</span></div>
+        <div class="hand" style="margin:0;background:var(--navy);color:#fff"><span><span class="badge g" style="margin-right:18px">6</span>Exercício: o dashboard da Aurora</span><span class="stat" style="color:#c9d2dc">o resto</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <h3 style="margin-bottom:22px">Legenda</h3>
+      <div style="display:grid;gap:20px">
+        <div class="row" style="gap:18px;align-items:center"><span class="badge n mono">$</span><p>Faz junto no seu PC</p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge g">?</span><p>Pergunta pra turma: <b>responde antes</b></p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge">!</span><p>Demo que <b>quebra de propósito</b></p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge" style="background:var(--ok)">✓</span><p>Checkpoint: <b>bloco novo na ficha</b></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FICHA -->
+<section class="slide" data-notes="Mesmo nome e mesmo código das aulas anteriores. Quem perdeu o código: você acha na aba Pessoas da planilha.">
+  <div class="kick">Ficha da aula</div>
+  <h2>Abre no celular ou no PC</h2>
+  <div class="row" style="gap:50px;align-items:center">
+    <div class="col">
+      <div class="url-big" id="fichaUrl" style="font-size:40px;background:#fff;border-radius:16px;padding:24px 30px;box-shadow:0 10px 30px #0f1b2a12"></div>
+      <div style="display:grid;gap:16px;margin-top:30px">
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">1</span><p>Entra com o <b>mesmo nome e código</b> das outras aulas</p></div>
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">2</span><p>Cada bloco <b>abre sozinho</b> no checkpoint. Não abriu? Tem um código no slide</p></div>
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">3</span><p><b>Enviar</b> grava e corrige. Só dá pra reenviar se você <b>mudou</b> alguma resposta</p></div>
+      </div>
+      <div class="note gold" style="margin-top:26px;font-size:22px">A aberta é lida por uma IA, que mostra o trecho da sua resposta que ela usou pra decidir. Quem avalia de verdade sou eu.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ONDE PARAMOS -->
+<section class="slide" data-notes="A aula 3 deixou os dados no Supabase e endpoints que só listam. Ninguém da diretoria da Aurora quer ver 15 mil pedidos numa lista: eles querem os números que respondem as perguntas da aula 2. Hoje sai a parte que o cliente enxerga.">
+  <div class="kick">Onde a gente parou</div>
+  <h2>Hoje o cliente vê alguma coisa</h2>
+  <div class="flow">
+    <div class="st past">API do CRM<small>fonte, só leitura</small></div><div class="ar">→</div>
+    <div class="st past">Sincronização<small>ETL · aula 3</small></div><div class="ar">→</div>
+    <div class="st past">Supabase<small>15 mil pedidos · aula 3</small></div><div class="ar">→</div>
+    <div class="st on">Indicadores<small>DRF · hoje</small></div><div class="ar">→</div>
+    <div class="st on">Dashboard<small>Next · hoje</small></div>
+  </div>
+  <div class="g2" style="margin-top:34px">
+    <div class="card"><div class="lab" style="color:var(--mut)">A aula 3 deixou</div><p style="font-size:22px">Dados do CRM no Supabase · <code>sincronizar_crm</code> · <code>/api/health/</code> · endpoints que <b>listam</b> pedidos, clientes, produtos</p></div>
+    <div class="card navy"><div class="lab" style="color:var(--gold)">Hoje sai</div><p style="font-size:22px;color:#dfe6ee">Swagger do BI · app <code style="background:#ffffff1f">kpis</code> com faturamento, ticket médio e rankings · projeto Next em <code style="background:#ffffff1f">frontend/</code> · <b>dashboard com filtro de período</b></p></div>
+  </div>
+  <div class="note f" style="margin-top:26px">A diretoria não quer 15 mil pedidos numa lista. Quer saber <b>quanto vendeu, onde e quem vendeu</b>.</div>
+</section>
+
+<!-- DIVIDER 1 -->
+<section class="slide redbg" data-b="Contrato · 6 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">01</div><div><h1>O contrato</h1><div class="tm">6 min · a API descrita num arquivo, e a documentação de graça</div></div></div>
+  <svg class="logo" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- OPENAPI -->
+<section class="slide" data-notes="Hoje o front e o back vão ser feitos por pessoas diferentes em projeto de cliente. O que impede um de quebrar o outro é o contrato: quais URLs existem, que parâmetros aceitam e o que devolvem. O OpenAPI é esse contrato num arquivo. A ferramenta de documentação só desenha o arquivo.">
+  <div class="kick">OpenAPI</div>
+  <h2>Um arquivo que descreve a API inteira</h2>
+  <div class="row" style="gap:34px">
+<pre class="code" style="flex:1.1;font-size:18px"><span class="c"># openapi.yaml (trecho)</span>
+<span class="fn">/api/kpis/resumo/</span>:
+  get:
+    parameters:
+      - name: <span class="s">inicio</span>
+        in: query
+        schema: {type: string, format: <span class="s">date</span>}
+    responses:
+      <span class="s">'200'</span>:
+        content:
+          application/json:
+            schema: {<span class="k">$ref</span>: <span class="s">'#/.../Resumo'</span>}</pre>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card f"><div class="lab" style="color:var(--red)">Quem lê</div><p style="font-size:21px">O <b>Swagger</b> (pra testar), o <b>Redoc</b> (pra ler), o dev do front e até gerador de tipos TypeScript.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">Quem escreve</div><p style="font-size:21px">Ninguém na mão. O <code>drf-spectacular</code> gera o arquivo lendo as views e os serializers.</p></div>
+      <div class="note gold f" style="font-size:21px">Front e back combinam o <b>contrato</b> antes. Cada um constrói o seu lado sem esperar o outro.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CRM COMO REFERENCIA -->
+<section class="slide" data-notes="Abre a documentação do CRM ao vivo, nas duas abas. É o mesmo arquivo desenhado de dois jeitos. Swagger: testa (botão Authorize, Try it out). Redoc: lê de cima a baixo, bom pra mandar pro cliente. É isso que o BI de vocês vai ter hoje.">
+  <div class="kick">Referência: a API do CRM</div>
+  <h2 style="margin-bottom:22px">Um schema, duas telas</h2>
+  <div class="seg" id="docSeg" style="margin-bottom:20px"><button data-k="sw">Swagger · /api/docs/</button><button data-k="rd">Redoc · /api/redoc/</button></div>
+  <div class="row" style="gap:30px">
+    <div style="flex:1.4" id="docBox"></div>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="tip" id="docTip" style="min-height:200px"></div>
+      <p style="font-size:20px">Abre: <code id="docLink" style="font-size:18px"></code></p>
+    </div>
+  </div>
+</section>
+
+<!-- INSTALACAO SPECTACULAR -->
+<section class="slide" data-notes="Três peças: instala, diz pro DRF quem gera o schema, e cria as três rotas. A do schema devolve o YAML; as outras duas desenham ele. Abre /api/docs/ no navegador: os endpoints de leitura da aula 3 já aparecem, com os campos, porque o ViewSet tem serializer.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Faz junto</div>
+  <h2 style="margin-bottom:20px">drf-spectacular no BI</h2>
+  <div class="row" style="gap:26px">
+    <div style="flex:1;display:grid;gap:14px;align-content:start">
+      <div class="term" style="font-size:18px"><div class="bar"><i></i><i></i><i></i>backend</div><div class="body"><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="pip install drf-spectacular"></span><div class="o">Successfully installed drf-spectacular ...</div></div><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="pip freeze > requirements.txt"></span><div class="o"></div></div></div></div>
+<pre class="code" style="font-size:17px"><span class="c"># config/settings.py</span>
+INSTALLED_APPS = [..., <span class="s">"drf_spectacular"</span>]
+REST_FRAMEWORK = {
+    ...,
+    <span class="s">"DEFAULT_SCHEMA_CLASS"</span>:
+        <span class="s">"drf_spectacular.openapi.AutoSchema"</span>,
+}
+SPECTACULAR_SETTINGS = {<span class="s">"TITLE"</span>: <span class="s">"API do BI Aurora"</span>}</pre>
+    </div>
+<pre class="code" style="flex:1.05;font-size:17px"><span class="c"># config/urls.py</span>
+<span class="k">from</span> drf_spectacular.views <span class="k">import</span> (
+    SpectacularAPIView, SpectacularSwaggerView,
+    SpectacularRedocView,
+)
+
+urlpatterns += [
+    path(<span class="s">"api/schema/"</span>,
+         SpectacularAPIView.as_view(),
+         name=<span class="s">"schema"</span>),
+    path(<span class="s">"api/docs/"</span>, SpectacularSwaggerView
+         .as_view(url_name=<span class="s">"schema"</span>)),
+    path(<span class="s">"api/redoc/"</span>, SpectacularRedocView
+         .as_view(url_name=<span class="s">"schema"</span>)),
+]</pre>
+  </div>
+</section>
+
+<!-- EXTEND_SCHEMA -->
+<section class="slide" data-notes="Abre o Swagger do BI e clica no health check: ele não sabe o que volta, porque APIView não tem serializer. O comando spectacular --validate mostra o aviso no terminal. Liga o simulador nas duas posições. Com extend_schema, o 503 também fica documentado: quem consome sabe que ele existe. Os KPIs vão nascer assim.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>APIView não tem serializer</div>
+  <h2 style="margin-bottom:18px">O Swagger não adivinha</h2>
+  <div class="seg" id="exSeg" style="margin-bottom:18px"><button data-k="sem">sem @extend_schema</button><button data-k="com">com @extend_schema</button></div>
+  <div class="row" style="gap:26px">
+<pre class="code" id="exCode" style="flex:1.2;font-size:17px;min-height:330px"></pre>
+    <div class="col">
+      <div class="sw"><div class="hd">API do BI Aurora <span>Swagger</span></div><div class="op"><i>GET</i>/api/health/</div><div class="bd" id="exSw"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- DIVIDER 2 -->
+<section class="slide redbg" data-b="KPIs · 11 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">02</div><div><h1>KPIs</h1><div class="tm">11 min · o banco faz a conta, a API entrega o número</div></div></div>
+  <svg class="logo" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- ARQUITETURA DO BACK (ANTES) -->
+<section class="slide" data-notes="Antes de escrever a primeira conta, onde ela mora. App novo, kpis, porque é outro domínio. Dentro dele, a conta fica em services.py e a view só recebe o período e chama a função. Clica nos três de cima: hoje é a view, na aula 5 é a exportação do CSV, na aula 7 é o assistente. A mesma função, sem copiar a regra.">
+  <div class="kick">Antes de codar: onde a conta mora</div>
+  <h2 style="margin-bottom:22px">App novo, camada de serviço</h2>
+  <div class="row" style="gap:40px">
+    <div style="flex:.9">
+      <div class="term" style="font-size:18px;margin-bottom:16px"><div class="bar"><i></i><i></i><i></i>backend</div><div class="body"><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="python manage.py startapp kpis"></span><div class="o"></div></div></div></div>
+      <div class="tree" style="font-size:19px"><span class="dir">backend/</span>
+├── <span class="dir">crm/</span>   models, sincronização  <span class="cm">aula 3</span>
+├── <span class="dir">core/</span>  health check           <span class="cm">aula 3</span>
+└── <span class="dir">kpis/</span>  <b>indicadores</b>            <span class="cm">hoje</span>
+    ├── services.py   <span class="cm">a conta</span>
+    ├── serializers.py
+    ├── views.py      <span class="cm">o período</span>
+    └── urls.py</div>
+    </div>
+    <div class="col">
+      <div class="lab" style="font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:10px">Quem chama a mesma função · clica</div>
+      <div class="seg callers" id="svSeg" style="margin-bottom:16px"><button data-k="v">view · hoje</button><button data-k="e">exportar CSV · aula 5</button><button data-k="a">assistente · aula 7</button></div>
+      <div class="layer" id="svLayer">
+        <div data-l="v">ResumoView <small>GET /api/kpis/resumo/</small></div>
+        <div data-l="e">ExportarView <small>POST /api/relatorios/</small></div>
+        <div data-l="a">tool do LLM <small>faturamento_periodo(...)</small></div>
+        <div class="src">kpis/services.py <small>resumo(inicio, fim)</small></div>
+        <div style="background:#f7f8fa">ORM → Supabase <small>Sum, Count, TruncMonth</small></div>
+      </div>
+      <p class="f" style="font-size:21px;margin-top:14px">A regra (<b>só pedido pago</b>) é escrita <b>uma vez</b>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- AGGREGATE x ANNOTATE -->
+<section class="slide" data-notes="Clica nos dois. aggregate fecha a conta num número só: é um dicionário. values + annotate agrupa: é um GROUP BY, uma linha por grupo. Pergunta pra turma qual dos dois serve pro gráfico por mês. Repara nos cancelados riscados: o filter vem antes, e cancelado não entra.">
+  <div class="kick">Agregação no ORM</div>
+  <h2 style="margin-bottom:18px">aggregate ou annotate?</h2>
+  <div class="seg" id="agSeg" style="margin-bottom:18px"><button data-k="agg">aggregate · um número</button><button data-k="ann">values + annotate · por grupo</button></div>
+  <div class="grp">
+    <div>
+      <table id="agT"><tr><th>pedido</th><th>mês</th><th>status</th><th>subtotal</th></tr></table>
+    </div>
+    <div style="display:grid;gap:14px;align-content:start">
+<pre class="code" id="agCode" style="font-size:17px;min-height:150px"></pre>
+      <div class="browser"><div class="url" style="font-size:17px">resultado</div><pre class="json" id="agOut" style="border-radius:0;font-size:17px;min-height:110px"></pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES: FATURAMENTO -->
+<section class="slide" data-notes="Escreve com a turma. O filtro do status mora numa função só, _itens_pagos, e toda conta de faturamento parte dela. Soma o subtotal do ITEM, que tem o preço do dia do pedido (aula 3). O 'or Decimal(0)' é pro período sem venda: Sum de nada é None, não zero.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>kpis/services.py</div>
+  <h2 style="margin-bottom:20px">Faturamento</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.35;font-size:18px"><span class="k">from</span> decimal <span class="k">import</span> Decimal
+<span class="k">from</span> django.db.models <span class="k">import</span> Sum
+<span class="k">from</span> crm.models <span class="k">import</span> ItemPedido
+
+<span class="k">def</span> <span class="fn">_itens_pagos</span>(inicio, fim):
+    <span class="k">return</span> ItemPedido.objects.filter(
+        <span class="hl">pedido__status="pago"</span>,
+        pedido__data__range=(inicio, fim),
+    )
+
+<span class="k">def</span> <span class="fn">faturamento</span>(inicio, fim):
+    r = _itens_pagos(inicio, fim).aggregate(
+        total=Sum(<span class="s">"subtotal"</span>))
+    <span class="k">return</span> r[<span class="s">"total"</span>] <span class="k">or</span> Decimal(<span class="s">"0"</span>)</pre>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card f" style="border-left:6px solid var(--red)"><div class="lab" style="color:var(--red)">pedido__status</div><p style="font-size:20px">O <code>pedido__status</code> atravessa a FK: filtra o item pelo status do pedido dele.</p></div>
+      <div class="card f" style="border-left:6px solid var(--gold)"><div class="lab" style="color:#8a6a1f">subtotal do item</div><p style="font-size:20px">Preço <b>do dia do pedido</b>. O preço atual do produto mudou depois.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--mut)">or Decimal("0")</div><p style="font-size:20px">Período sem venda: <code>Sum</code> devolve <code>None</code>, não zero.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PEGADINHA -->
+<section class="slide" data-notes="Os números aqui são de exemplo, não do gabarito. Começa com tudo errado (todos os status, preço do produto) e vai consertando. Cada erro sozinho já dá um número que parece plausível: ninguém desconfia de 9 milhões. Só o gabarito denuncia. É por isso que todo exercício manda conferir com o gabarito.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>A pegadinha</div>
+  <h2 style="margin-bottom:18px">Um número errado que parece certo</h2>
+  <div class="row" style="gap:34px">
+    <div class="ctl" style="flex:.8">
+      <div><div class="lb">Pedidos somados</div><div class="seg" id="pgSt"><button data-v="todos">todos os status</button><button data-v="pago">só pago</button></div></div>
+      <div><div class="lb">Preço usado</div><div class="seg" id="pgPr"><button data-v="prod">preço atual do produto</button><button data-v="item">preço do item</button></div></div>
+      <p class="stat" style="margin-top:6px">números de exemplo, não do gabarito</p>
+    </div>
+    <div class="col">
+      <div class="card" style="text-align:center;padding:26px"><div class="lab" style="color:var(--mut)">Faturamento 2026 · /api/kpis/resumo/</div><div class="big" id="pgVal" style="font-size:84px">–</div><div class="stat" id="pgDif" style="margin-top:8px"></div></div>
+      <div class="verdict neu" id="pgVer"></div>
+    </div>
+  </div>
+</section>
+
+<!-- MENSAL -->
+<section class="slide" data-notes="É o values + annotate do simulador, agora com TruncMonth: corta a data no primeiro dia do mês, e o values agrupa por ele. order_by no fim pra vir em ordem. Abre o endpoint no navegador e mostra os 12 meses.">
+  <div class="kick">kpis/services.py</div>
+  <h2 style="margin-bottom:20px">Faturamento por mês</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.3;font-size:18px"><span class="k">from</span> django.db.models.functions <span class="k">import</span> TruncMonth
+
+<span class="k">def</span> <span class="fn">faturamento_mensal</span>(inicio, fim):
+    <span class="k">return</span> list(
+        _itens_pagos(inicio, fim)
+        .annotate(<span class="hl">mes=TruncMonth("pedido__data")</span>)
+        .values(<span class="s">"mes"</span>)
+        .annotate(total=Sum(<span class="s">"subtotal"</span>))
+        .order_by(<span class="s">"mes"</span>)
+    )</pre>
+    <div class="browser col f"><div class="url" style="font-size:18px">GET <span>/api/kpis/faturamento-mensal/</span></div>
+<pre class="json" style="border-radius:0;font-size:17px">[
+  {<span class="k2">"mes"</span>: <span class="s">"2026-01-01"</span>, <span class="k2">"total"</span>: <span class="s">"912340.10"</span>},
+  {<span class="k2">"mes"</span>: <span class="s">"2026-02-01"</span>, <span class="k2">"total"</span>: <span class="s">"884120.55"</span>},
+  {<span class="k2">"mes"</span>: <span class="s">"2026-03-01"</span>, <span class="k2">"total"</span>: <span class="s">"1050200.00"</span>},
+  ...
+]
+<span class="c">// números de exemplo</span></pre></div>
+  </div>
+</section>
+
+<!-- QUIZ TICKET -->
+<section class="slide" data-notes="Deixa votar antes de clicar. O chute mais comum é a média do subtotal: isso é o valor médio de UMA LINHA de item, não de um pedido. Pedido com 3 itens conta 3 vezes. Ticket médio é por pedido, e só dos pagos, com o mesmo filtro do faturamento.">
+  <div class="kick"><span class="qm" style="width:44px;height:44px;font-size:28px;margin-right:12px">?</span>Responde antes</div>
+  <div class="quiz" data-ok="c" style="margin-top:20px">
+    <div class="q">Ticket médio é quanto, em média, cada venda rende pra Aurora. Qual conta dá esse número?</div>
+    <div class="ops">
+      <button data-k="a"><b>A</b><span><code>Avg("subtotal")</code> calculado sobre os itens dos pedidos pagos</span></button>
+      <button data-k="b"><b>B</b><span>Faturamento dividido por todos os pedidos do período</span></button>
+      <button data-k="c"><b>C</b><span>Faturamento dividido pelos pedidos pagos do período</span></button>
+      <button data-k="d"><b>D</b><span>Faturamento dividido pelos clientes únicos do período</span></button>
+    </div>
+    <div class="exp note ok">Ticket é <b>por pedido pago</b>. O A é a média de uma <b>linha de item</b>: um pedido com 3 itens entra 3 vezes. O B divide por cancelados que não renderam nada. O D é outro indicador (quanto cada cliente gastou).</div>
+  </div>
+</section>
+
+<!-- RESUMO -->
+<section class="slide" data-notes="Um endpoint pros quatro cards. Count com filter faz as três contagens numa query só. A taxa de cancelamento divide pelos pedidos de TODOS os status (é a definição do gabarito). Ticket arredondado em 2 casas, meio pra cima. Clientes únicos: lembra o canonico da aula 3. Coalesce pega o canonico quando ele existe e o próprio cliente quando é nulo: o gêmeo conta como o original.">
+  <div class="kick">kpis/services.py</div>
+  <h2 style="margin-bottom:18px">Os quatro cards numa função</h2>
+  <div class="row" style="gap:26px">
+<pre class="code" style="flex:1.45;font-size:16px"><span class="k">def</span> <span class="fn">resumo</span>(inicio, fim):
+    ped = Pedido.objects.filter(data__range=(inicio, fim))
+    n = ped.aggregate(
+        todos=Count(<span class="s">"id"</span>),
+        pagos=Count(<span class="s">"id"</span>, <span class="hl">filter=Q(status="pago")</span>),
+        cancel=Count(<span class="s">"id"</span>, filter=Q(status=<span class="s">"cancelado"</span>)),
+        clientes=Count(
+            <span class="hl">Coalesce("cliente__canonico", "cliente")</span>,
+            filter=Q(status=<span class="s">"pago"</span>), distinct=<span class="k">True</span>),
+    )
+    fat = faturamento(inicio, fim)
+    ticket = fat / n[<span class="s">"pagos"</span>] <span class="k">if</span> n[<span class="s">"pagos"</span>] <span class="k">else</span> Decimal(<span class="s">"0"</span>)
+    <span class="k">return</span> {
+        <span class="s">"faturamento"</span>: fat,
+        <span class="s">"pedidos_pagos"</span>: n[<span class="s">"pagos"</span>],
+        <span class="s">"ticket_medio"</span>: ticket.quantize(CENTAVO, ROUND_HALF_UP),
+        <span class="s">"taxa_cancelamento"</span>: n[<span class="s">"cancel"</span>] / (n[<span class="s">"todos"</span>] <span class="k">or</span> <span class="n">1</span>),
+        <span class="s">"clientes_unicos"</span>: n[<span class="s">"clientes"</span>],
+    }</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+      <div class="card f"><div class="lab" style="color:var(--red)">Count com filter</div><p style="font-size:19px">Três contagens, <b>uma query</b>.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">Taxa de cancelamento</div><p style="font-size:19px">Cancelados ÷ <b>todos</b> os pedidos, devolvidos inclusos.</p></div>
+      <div class="card f" style="border-left:6px solid var(--gold)"><div class="lab" style="color:#8a6a1f">Coalesce</div><p style="font-size:19px">Gêmeo da aula 3 conta como o original: <code>canonico</code> se tiver, senão o próprio cliente.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- VIEW + PERIODO -->
+<section class="slide" data-notes="A view é magra: lê o período, chama o serviço, serializa. Data inválida vira 400 com a mensagem, não 500. O serializer aqui não lê model: ele só formata a saída (Decimal vira texto, como na aula 3) e serve de documentação pro Swagger. Os outros endpoints (região, categoria, ranking, top 10) seguem o mesmo molde.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>kpis/views.py</div>
+  <h2 style="margin-bottom:18px">A view só lê o período</h2>
+  <div class="row" style="gap:24px">
+<pre class="code" style="flex:1.35;font-size:16px"><span class="k">def</span> <span class="fn">periodo</span>(request):
+    p = request.query_params
+    <span class="k">try</span>:
+        <span class="k">return</span> (date.fromisoformat(p.get(<span class="s">"inicio"</span>, <span class="s">"2025-01-01"</span>)),
+                date.fromisoformat(p.get(<span class="s">"fim"</span>, <span class="s">"2026-12-31"</span>)))
+    <span class="k">except</span> ValueError:
+        <span class="k">raise</span> <span class="hl">ValidationError</span>({<span class="s">"periodo"</span>: <span class="s">"use AAAA-MM-DD"</span>})
+
+PERIODO = [OpenApiParameter(<span class="s">"inicio"</span>, OpenApiTypes.DATE),
+           OpenApiParameter(<span class="s">"fim"</span>, OpenApiTypes.DATE)]
+
+<span class="k">class</span> <span class="fn">ResumoView</span>(APIView):
+    <span class="hl">@extend_schema(parameters=PERIODO,</span>
+<span class="hl">                   responses=ResumoSerializer)</span>
+    <span class="k">def</span> <span class="fn">get</span>(self, request):
+        inicio, fim = periodo(request)
+        dados = services.resumo(inicio, fim)
+        <span class="k">return</span> Response(ResumoSerializer(dados).data)</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+<pre class="code f" style="font-size:16px"><span class="c"># kpis/serializers.py</span>
+<span class="k">class</span> <span class="fn">ResumoSerializer</span>(serializers.Serializer):
+    faturamento = serializers.DecimalField(
+        max_digits=<span class="n">14</span>, decimal_places=<span class="n">2</span>)
+    pedidos_pagos = serializers.IntegerField()
+    <span class="c"># ticket_medio, taxa, clientes...</span></pre>
+      <div class="browser f"><div class="url" style="font-size:15px">GET <span>/api/kpis/resumo/?inicio=<b>01/03/2026</b></span></div><pre class="json" style="border-radius:0;font-size:16px"><span class="bad">HTTP 400</span>
+{<span class="k2">"periodo"</span>: <span class="s">"use AAAA-MM-DD"</span>}</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- OS OUTROS ENDPOINTS -->
+<section class="slide" data-notes="Não precisa escrever todos agora: o molde é o mesmo e eles fazem no exercício. O que vale discutir é o 'por região'. Lembra a aula 2: o pedido tem a região do cliente e a do vendedor, e uns 15% dos pedidos têm vendedor de outra região. Os dois números estão certos, respondem perguntas diferentes. Quem escolhe é o cliente; a gente deixa o parâmetro.">
+  <div class="kick">O mesmo molde</div>
+  <h2 style="margin-bottom:20px">Os outros endpoints</h2>
+  <div class="row" style="gap:30px">
+    <table class="tb" style="flex:1.2;font-size:20px">
+      <tr><th>GET /api/kpis/...</th><th>Agrupa por</th></tr>
+      <tr><td><code>resumo/</code></td><td>nada: os 4 cards</td></tr>
+      <tr><td><code>faturamento-mensal/</code></td><td><code>TruncMonth</code></td></tr>
+      <tr><td><code>por-regiao/?por=cliente</code></td><td>região do cliente <b>ou</b> do vendedor</td></tr>
+      <tr><td><code>por-categoria/</code></td><td>categoria do produto</td></tr>
+      <tr><td><code>ranking-vendedores/</code></td><td>vendedor, do maior pro menor</td></tr>
+      <tr><td><code>top-produtos/?limite=10</code></td><td>produto, corta em 10</td></tr>
+    </table>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+<pre class="code f" style="font-size:17px"><span class="c"># por região, as duas leituras</span>
+campo = {
+  <span class="s">"cliente"</span>: <span class="s">"pedido__cliente__regiao__sigla"</span>,
+  <span class="s">"vendedor"</span>: <span class="s">"pedido__vendedor__regiao__sigla"</span>,
+}[por]
+_itens_pagos(inicio, fim).values(campo)
+    .annotate(total=Sum(<span class="s">"subtotal"</span>))</pre>
+      <div class="note gold f" style="font-size:20px">Os dois números estão certos e respondem perguntas diferentes. <b>Quem escolhe é o cliente</b> (aula 2).</div>
+    </div>
+  </div>
+</section>
+
+<!-- CONFERE NA MAO -->
+<section class="slide" data-notes="Dinâmica: quem tem os dados da aula 3 no Supabase roda o SQL no SQL Editor; quem não tem acompanha no telão. Você roda o endpoint com o mesmo período. Os dois têm que bater até o centavo. Se não bate, o primeiro suspeito é o status, o segundo é o preço do produto no lugar do item. Não fala o número real em voz alta pra quem ainda não fez: ele é a conferência do exercício.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Dinâmica</div>
+  <h2 style="margin-bottom:20px">Confere na mão</h2>
+  <div class="row" style="gap:28px">
+    <div style="flex:1.1">
+      <div class="lab" style="font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:10px">Você · SQL Editor do Supabase</div>
+<pre class="code" style="font-size:18px"><span class="k">select</span> sum(i.subtotal)
+<span class="k">from</span> itens_pedido i
+<span class="k">join</span> pedidos p <span class="k">on</span> p.id = i.pedido_id
+<span class="k">where</span> p.status = <span class="s">'pago'</span>
+  <span class="k">and</span> p.data <span class="k">between</span> <span class="s">'2026-03-01'</span>
+                 <span class="k">and</span> <span class="s">'2026-03-31'</span>;</pre>
+    </div>
+    <div class="col">
+      <div class="lab" style="font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:10px">Eu · o endpoint</div>
+      <div class="term" style="font-size:17px"><div class="bar"><i></i><i></i><i></i>terminal</div><div class="body"><div class="f cmd"><span class="p">$</span> <span class="t" data-t='curl "localhost:8000/api/kpis/resumo/?inicio=2026-03-01&fim=2026-03-31"'></span><div class="o">{"faturamento": "<span class="hl">????????.??</span>", ...}</div></div></div></div>
+      <div class="note f" style="margin-top:18px;font-size:21px">Tem que bater <b>até o centavo</b>. Não bateu? Suspeito 1: status. Suspeito 2: preço do produto.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CHECKPOINT A -->
+<section class="slide" data-ck="A" data-notes="Uns 3 minutos, por causa da aberta. Se o A2 vier baixo, volta no slide da pegadinha. Se o A1 vier baixo, volta no simulador de aggregate.">
+  <span class="cp"><span>✓ Checkpoint A</span>KPIs no back</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <h3 class="lib">Bloco A na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
+      <div class="code-big">KP4A</div>
+      <div class="items">
+        <div><b>A1</b>aggregate ou annotate pro faturamento por mês</div>
+        <div><b>A2</b>O endpoint devolveu R$ 1 milhão: o que está errado?</div>
+        <div><b>A3</b>Por que a conta fica no back (aberta)</div>
+      </div>
+    </div>
+    <div class="painel" data-painel="A"></div>
+  </div>
+</section>
+
+<!-- DIVIDER 3 -->
+<section class="slide redbg" data-b="Front ↔ back · 11 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">03</div><div><h1>Front ↔ back</h1><div class="tm">11 min · o Next pedindo número pro DRF</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- ARQUITETURA DO FRONT (ANTES) -->
+<section class="slide" data-notes="Mesma ideia da camada de serviço do back, agora no front. A regra é uma só: componente nunca chama fetch direto. Ele chama buscarResumo(periodo), que mora em lib/api. Clica nas pastas. Na aula 5 toda request vai levar o token do login: com essa regra, a mudança é num arquivo só.">
+  <div class="kick">Antes de codar: onde mora cada coisa</div>
+  <h2 style="margin-bottom:22px">O front em quatro pastas</h2>
+  <div class="row" style="gap:34px">
+    <div class="files" id="feTree" style="flex:1;font-size:21px"><span class="dir">frontend/src/</span>
+├── <span class="hot" data-k="app">app/</span>          rotas e páginas
+├── <span class="hot" data-k="comp">components/</span>   KpiCard, gráficos, filtro
+├── <span class="hot" data-k="api">lib/api/</span>      <b>quem fala com o DRF</b>
+└── <span class="hot" data-k="types">types/</span>        formato das respostas</div>
+    <div class="col">
+      <div class="tip" id="feTip" style="min-height:250px"></div>
+      <div class="note f" style="margin-top:18px;font-size:22px">Componente <b>nunca</b> chama <code>fetch</code>. Ele chama <code>buscarResumo(periodo)</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CREATE NEXT APP -->
+<section class="slide" data-notes="Todo mundo junto, na raiz do repositório (do lado de backend/). As opções são as da aula 1. Se o create-next-app perguntar mais alguma coisa, Enter no padrão. O .env.local não vai pro git (o create-next-app já põe no .gitignore). Depois de mexer no .env.local, reinicia o npm run dev: a variável é lida quando o servidor sobe.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Faz junto</div>
+  <h2 style="margin-bottom:22px">Projeto em <code style="font-size:.8em">frontend/</code></h2>
+  <div class="row" style="gap:28px">
+    <div class="term" style="flex:1.5;font-size:18px"><div class="bar"><i></i><i></i><i></i>bi-aurora</div><div class="body"><div class="f cmd"><span class="p">$</span> <span class="t" data-t="npx create-next-app@latest frontend --ts --app --src-dir --eslint --tailwind"></span><div class="o">Success! Created frontend at ./bi-aurora/frontend</div></div><div class="f cmd"><span class="p">$</span> <span class="t" data-t="cd frontend && npm install recharts"></span><div class="o">added 38 packages ...</div></div><div class="f cmd"><span class="p">$</span> <span class="t" data-t='echo "NEXT_PUBLIC_API_URL=http://localhost:8000" > .env.local'></span><div class="o"></div></div><div class="f cmd"><span class="p">$</span> <span class="t" data-t="npm run dev"></span><div class="o">▲ Next.js · Local: <span class="gr">http://localhost:3000</span></div></div></div></div>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="tree f" style="font-size:18px"><span class="dir">bi-aurora/</span>
+├── <span class="dir">backend/</span>   :8000
+└── <span class="dir">frontend/</span>  :3000
+    └── .env.local</div>
+      <div class="note gold f" style="font-size:20px">Mexeu no <code>.env.local</code>? <b>Reinicia</b> o <code>npm run dev</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- NEXT_PUBLIC -->
+<section class="slide" data-notes="Clica nas três variáveis. NEXT_PUBLIC_ não é 'configuração do front': é 'copia esse valor pra dentro do JavaScript que vai pro navegador'. Qualquer um abre o DevTools e acha. A URL da API pode, porque ela é pública de qualquer jeito. Chave secreta nunca: liga com a aula 2 (secret key do Supabase).">
+  <div class="kick">Variável de ambiente no Next</div>
+  <h2 style="margin-bottom:20px">NEXT_PUBLIC_ = vai pro navegador</h2>
+  <div class="row" style="gap:30px">
+    <div class="vars" id="npVars" style="flex:.95">
+      <button data-k="url">NEXT_PUBLIC_API_URL</button>
+      <button data-k="sec">NEXT_PUBLIC_SUPABASE_SECRET</button>
+      <button data-k="sem">API_URL <span style="color:var(--mut);font-weight:500">(sem prefixo)</span></button>
+    </div>
+    <div class="col">
+      <div class="browser"><div class="dv"><span>Elements</span><span class="on">Sources</span><span>Network</span></div><pre class="cons" id="npCons" style="border-radius:0"></pre></div>
+      <div class="verdict neu" id="npVer"></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIB/API -->
+<section class="slide" data-notes="O helper resolve o que o fetch não faz sozinho: monta a URL com os parâmetros, confere res.ok (fetch não dá exceção em 500) e lê o JSON. As funções de lib/api também adaptam o dado: o Decimal vem como texto e o gráfico precisa de número. Na aula 5, o token entra nesse get e em mais lugar nenhum.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>lib/api/</div>
+  <h2 style="margin-bottom:18px">Um helper pra todas as chamadas</h2>
+  <div class="row" style="gap:24px">
+<pre class="code" style="flex:1.2;font-size:16px"><span class="c">// src/lib/api/cliente.ts</span>
+<span class="k">const</span> BASE = process.env.NEXT_PUBLIC_API_URL;
+
+<span class="k">export async function</span> <span class="fn">get</span>&lt;T&gt;(
+  caminho: string,
+  params: Record&lt;string, string&gt; = {},
+): Promise&lt;T&gt; {
+  <span class="k">const</span> url = <span class="k">new</span> URL(caminho, BASE);
+  url.search = <span class="k">new</span> URLSearchParams(params).toString();
+  <span class="k">const</span> res = <span class="k">await</span> fetch(url);
+  <span class="hl">if (!res.ok) throw new Error(`API ${res.status}`);</span>
+  <span class="k">return</span> res.json();
+}</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+<pre class="code f" style="font-size:16px"><span class="c">// src/lib/api/kpis.ts</span>
+<span class="k">export const</span> <span class="fn">buscarResumo</span> = (p: Periodo) =&gt;
+  get&lt;Resumo&gt;(<span class="s">"/api/kpis/resumo/"</span>, p);
+
+<span class="k">export async function</span> <span class="fn">buscarMensal</span>(p: Periodo) {
+  <span class="k">const</span> r = <span class="k">await</span> get&lt;MesAPI[]&gt;(
+    <span class="s">"/api/kpis/faturamento-mensal/"</span>, p);
+  <span class="k">return</span> r.map((m) =&gt; ({ ...m,
+    <span class="hl">total: Number(m.total)</span> }));
+}</pre>
+<pre class="code f" style="font-size:16px"><span class="c">// src/types/kpis.ts</span>
+<span class="k">export type</span> Periodo = { inicio: string; fim: string };
+<span class="k">export type</span> Resumo = { faturamento: string; ... };</pre>
+    </div>
+  </div>
+</section>
+
+<!-- CORS -->
+<section class="slide" data-notes="Roda de verdade antes de mostrar o simulador: abre o dashboard com o console aberto. Pergunta pra turma: quem bloqueou? O terminal do Django mostra 200. A request chegou, o DRF respondeu. Quem jogou fora foi o navegador, porque a resposta não tinha o header dizendo que localhost:3000 pode ler. Origem = protocolo + host + porta: 3000 e 8000 são origens diferentes.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>Primeira chamada</div>
+  <h2 style="margin-bottom:18px">Quem bloqueou?</h2>
+  <div class="seg" id="coSeg" style="margin-bottom:18px"><button data-k="nada">sem django-cors-headers</button><button data-k="lista">CORS_ALLOWED_ORIGINS = [":3000"]</button><button data-k="tudo">CORS_ALLOW_ALL_ORIGINS = True</button></div>
+  <div class="row" style="gap:24px">
+    <div style="flex:1.15">
+      <div class="browser"><div class="url" style="font-size:16px">localhost:3000/dashboard</div><div class="dv"><span class="on">Console</span><span>Network</span></div><pre class="cons" id="coCons" style="border-radius:0;min-height:150px"></pre></div>
+    </div>
+    <div class="col">
+      <div class="term" style="font-size:16px"><div class="bar"><i></i><i></i><i></i>backend · runserver :8000</div><div class="body" id="coLog" style="min-height:100px"></div></div>
+      <div class="verdict neu" id="coVer" style="font-size:20px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONSERTO CORS -->
+<section class="slide" data-notes="O middleware vai o mais alto possível, antes do CommonMiddleware. A lista vem do .env porque na aula 8 entra a URL da Vercel. CORS_ALLOW_ALL_ORIGINS resolve hoje e vira problema depois: libera qualquer site pra ler a API com o navegador de quem estiver logado (aula 5). O curl e o Postman não passam por CORS: só navegador. Se o front buscasse no servidor (Server Component), também não teria CORS. A gente busca no navegador porque o filtro é interativo.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Conserto</div>
+  <h2 style="margin-bottom:20px">django-cors-headers</h2>
+  <div class="row" style="gap:28px">
+    <div style="flex:1.2;display:grid;gap:14px;align-content:start">
+      <div class="term" style="font-size:18px"><div class="bar"><i></i><i></i><i></i>backend</div><div class="body"><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="pip install django-cors-headers"></span><div class="o"></div></div></div></div>
+<pre class="code" style="font-size:17px"><span class="c"># config/settings.py</span>
+INSTALLED_APPS = [..., <span class="s">"corsheaders"</span>]
+MIDDLEWARE = [
+    <span class="hl">"corsheaders.middleware.CorsMiddleware"</span>,
+    <span class="s">"django.middleware.common.CommonMiddleware"</span>,
+    ...
+]
+CORS_ALLOWED_ORIGINS = env.list(
+    <span class="s">"CORS_ALLOWED_ORIGINS"</span>,
+    default=[<span class="s">"http://localhost:3000"</span>])</pre>
+    </div>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card f"><div class="lab" style="color:var(--red)">Quem respeita CORS</div><p style="font-size:20px">Só o <b>navegador</b>. curl, Postman e o servidor do Next ignoram.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">Por que uma lista</div><p style="font-size:20px">Na aula 8 entra a URL da Vercel. Liberar <b>todo site</b> vira problema quando tiver login.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ESTADOS DE TELA -->
+<section class="slide" data-notes="Toda tela que busca dado tem quatro estados, não um. Clica em cada um. O vazio é o que todo mundo esquece: período sem venda não é erro, é zero, e a tela tem que dizer isso. O erro não mostra o stack trace pro diretor da Aurora. Daqui a pouco eu derrubo o back de verdade.">
+  <div class="kick">Toda chamada tem quatro finais</div>
+  <h2 style="margin-bottom:20px">Estados de tela</h2>
+  <div class="seg" id="esSeg" style="margin-bottom:22px"><button data-k="load">carregando</button><button data-k="erro">erro</button><button data-k="vazio">vazio</button><button data-k="ok">sucesso</button></div>
+  <div class="row" style="gap:30px">
+    <div style="flex:1.3" id="esBox"></div>
+    <div class="tip col" id="esTip" style="min-height:200px"></div>
+  </div>
+</section>
+
+<!-- CHECKPOINT B -->
+<section class="slide" data-ck="B" data-notes="Se o B1 vier baixo, volta no simulador de CORS e mostra de novo o 200 no terminal do Django.">
+  <span class="cp"><span>✓ Checkpoint B</span>Front e back conversando</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <h3 class="lib">Bloco B na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
+      <div class="code-big">CR4B</div>
+      <div class="items">
+        <div><b>B1</b>Erro de CORS no console: quem bloqueou?</div>
+        <div><b>B2</b>A secret key num <code>NEXT_PUBLIC_</code></div>
+      </div>
+    </div>
+    <div class="painel" data-painel="B"></div>
+  </div>
+</section>
+
+<!-- DIVIDER 4 -->
+<section class="slide redbg" data-b="Dashboard · 8 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">04</div><div><h1>Dashboard</h1><div class="tm">8 min · cards, gráficos e um filtro que refaz tudo</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- O QUE VAMOS CONSTRUIR -->
+<section class="slide" data-notes="É o alvo do exercício. Troca o período: tudo recalcula, porque cada componente depende do período. Os números são de exemplo. Repara que o filtro mora no topo e os componentes só recebem os dados.">
+  <div class="kick">O alvo</div>
+  <h2 style="margin-bottom:16px">/dashboard</h2>
+  <div class="dash">
+    <div class="top"><h3>Loja Aurora · vendas</h3><div class="seg" id="dbSeg"><button data-k="t1">1º tri 2026</button><button data-k="a25">2025</button><button data-k="a26">2026</button></div></div>
+    <div class="kpis" id="dbKpis"></div>
+    <div class="row" style="gap:16px;margin-top:16px">
+      <div class="chart" style="flex:1.5"><div class="tt">Faturamento por mês</div><svg id="dbLine" viewBox="0 0 700 220"></svg></div>
+      <div class="chart" style="flex:1"><div class="tt">Por região · do cliente</div><svg id="dbBar" viewBox="0 0 440 220"></svg></div>
+    </div>
+  </div>
+  <p class="stat" style="margin-top:10px">números de exemplo, não do gabarito</p>
+</section>
+
+<!-- PAGINA -->
+<section class="slide" data-notes="Live coding. É a aula 1 de volta: useState pro período e pros dados, useEffect com o período nas dependências. Pergunta: o que acontece se o array ficar vazio? (o filtro não refaz a busca: é uma pergunta da ficha). Promise.all busca as três coisas em paralelo. Depois de rodar, derruba o runserver e mostra o card de erro.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Live coding · app/dashboard/page.tsx</div>
+  <h2 style="margin-bottom:16px">O filtro refaz as chamadas</h2>
+  <div class="row" style="gap:22px">
+<pre class="code" style="flex:1.45;font-size:15.5px"><span class="s">"use client"</span>;
+
+<span class="k">export default function</span> <span class="fn">Dashboard</span>() {
+  <span class="k">const</span> [periodo, setPeriodo] = useState&lt;Periodo&gt;(
+    { inicio: <span class="s">"2026-01-01"</span>, fim: <span class="s">"2026-03-31"</span> });
+  <span class="k">const</span> [dados, setDados] = useState&lt;Dados | <span class="k">null</span>&gt;(<span class="k">null</span>);
+  <span class="k">const</span> [erro, setErro] = useState(<span class="k">false</span>);
+
+  useEffect(() =&gt; {
+    setDados(<span class="k">null</span>); setErro(<span class="k">false</span>);       <span class="c">// carregando</span>
+    Promise.all([buscarResumo(periodo),
+                 buscarMensal(periodo),
+                 buscarPorRegiao(periodo)])
+      .then(([resumo, mensal, regioes]) =&gt;
+        setDados({ resumo, mensal, regioes }))
+      .catch(() =&gt; setErro(<span class="k">true</span>));
+  }, <span class="hl">[periodo]</span>);
+
+  <span class="k">return</span> (&lt;&gt;
+    &lt;FiltroPeriodo valor={periodo} onChange={setPeriodo} /&gt;
+    {erro ? &lt;Erro /&gt; : !dados ? &lt;Carregando /&gt;
+      : dados.resumo.pedidos_pagos === <span class="n">0</span> ? &lt;Vazio /&gt;
+      : &lt;Painel dados={dados} /&gt;}
+  &lt;/&gt;);
+}</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+      <div class="card f" style="border-left:6px solid var(--red)"><div class="lab" style="color:var(--red)">[periodo]</div><p style="font-size:19px">Mudou o período, o efeito roda de novo. Array vazio: roda <b>uma vez</b> e o filtro não faz nada.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">"use client"</div><p style="font-size:19px">Tem estado e efeito: roda no navegador. Por isso passa por CORS.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">Promise.all</div><p style="font-size:19px">As três buscas <b>ao mesmo tempo</b>, não uma depois da outra.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- FORMATAR -->
+<section class="slide" data-notes="Clica nos exemplos. Intl.NumberFormat formata dinheiro do jeito brasileiro sem biblioteca. Cuidado com a data: new Date('2026-03-01') é lido como meia-noite em UTC, e em São Paulo isso é 28 de fevereiro às 21h. O gráfico mostra o mês errado. Formata a data a partir do texto, ou põe T00:00 no fim.">
+  <div class="kick">Formatar pra quem lê</div>
+  <h2 style="margin-bottom:20px">Dinheiro e data em pt-BR</h2>
+  <div class="row" style="gap:30px">
+<pre class="code" style="flex:1.15;font-size:17px"><span class="c">// src/lib/formato.ts</span>
+<span class="k">export const</span> brl = <span class="k">new</span> Intl.NumberFormat(<span class="s">"pt-BR"</span>,
+  { style: <span class="s">"currency"</span>, currency: <span class="s">"BRL"</span> });
+
+<span class="k">export const</span> compacto = <span class="k">new</span> Intl.NumberFormat(<span class="s">"pt-BR"</span>,
+  { notation: <span class="s">"compact"</span> });
+
+<span class="k">export const</span> pct = <span class="k">new</span> Intl.NumberFormat(<span class="s">"pt-BR"</span>,
+  { style: <span class="s">"percent"</span>, maximumFractionDigits: <span class="n">1</span> });</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+      <div class="seg" id="fmSeg"><button data-k="brl">brl</button><button data-k="cmp">compacto</button><button data-k="pct">pct</button><button data-k="data">!  data</button></div>
+      <div class="fmt"><div class="in" id="fmIn"></div><div class="ar">→</div><div class="out" id="fmOut"></div></div>
+      <div class="tip" id="fmTip" style="min-height:150px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- RECHARTS -->
+<section class="slide" data-notes="Recharts monta o gráfico com componentes. ResponsiveContainer faz ele ocupar a largura do pai, mas precisa de altura fixa. dataKey diz qual campo do objeto vai no eixo. Os formatadores do slide anterior entram aqui. O total precisa ser número: por isso o Number() lá no lib/api. Barras pra região e ranking; linha pra evolução no tempo.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>components/GraficoMensal.tsx</div>
+  <h2 style="margin-bottom:18px">Gráfico com Recharts</h2>
+  <div class="row" style="gap:26px">
+<pre class="code" style="flex:1.3;font-size:16.5px"><span class="s">"use client"</span>;
+<span class="k">import</span> { ResponsiveContainer, LineChart, Line,
+         XAxis, YAxis, Tooltip } <span class="k">from</span> <span class="s">"recharts"</span>;
+
+<span class="k">export function</span> <span class="fn">GraficoMensal</span>({ dados }: { dados: Mes[] }) {
+  <span class="k">return</span> (
+    &lt;ResponsiveContainer width=<span class="s">"100%"</span> <span class="hl">height={300}</span>&gt;
+      &lt;LineChart data={dados}&gt;
+        &lt;XAxis <span class="hl">dataKey="mes"</span> tickFormatter={mesCurto} /&gt;
+        &lt;YAxis tickFormatter={(v) =&gt; compacto.format(v)} /&gt;
+        &lt;Tooltip formatter={(v) =&gt; brl.format(Number(v))} /&gt;
+        &lt;Line <span class="hl">dataKey="total"</span> stroke=<span class="s">"#A91B2E"</span> /&gt;
+      &lt;/LineChart&gt;
+    &lt;/ResponsiveContainer&gt;
+  );
+}</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+      <div class="card f"><div class="lab" style="color:var(--red)">Linha</div><p style="font-size:19px">Evolução no tempo: faturamento por mês.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">Barra</div><p style="font-size:19px">Comparar categorias: região, categoria, ranking.</p></div>
+      <div class="card f" style="border-left:6px solid var(--gold)"><div class="lab" style="color:#8a6a1f">total como texto</div><p style="font-size:19px">O gráfico não desenha <code>"912340.10"</code>. O <code>Number()</code> fica no <code>lib/api</code>, não no componente.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DIVIDER 5 -->
+<section class="slide redbg" data-b="Arquitetura · 4 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">05</div><div><h1>Arquitetura</h1><div class="tm">4 min · o projeto de hoje, inteiro</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- ARVORE PREENCHIDA -->
+<section class="slide" data-notes="As duas árvores que a gente desenhou no começo, agora preenchidas. Clica nos arquivos pra lembrar o papel de cada um. Depois aperta 'chegou o login (aula 5)': acendem só dois arquivos. É isso que as camadas compram: a mudança grande da próxima aula cabe em poucos lugares, e nenhum componente muda.">
+  <div class="kick">Onde mora cada coisa</div>
+  <h2 style="margin-bottom:18px">Se mudar, muda num lugar só</h2>
+  <div class="row" style="gap:24px">
+    <div class="files" id="arTree" style="flex:1.25;font-size:18px"><span class="dir">backend/</span>
+├── <span class="dir">crm/</span>    <span class="hot" data-k="models">models</span> · <span class="hot" data-k="sync">sincronizar_crm</span>
+├── <span class="dir">core/</span>   <span class="hot" data-k="health">health</span>
+└── <span class="dir">kpis/</span>   <span class="hot" data-k="services">services.py</span> · <span class="hot" data-k="views">views.py</span>
+<span class="dir">frontend/src/</span>
+├── <span class="dir">app/</span>         <span class="hot" data-k="page">dashboard/page.tsx</span>
+├── <span class="dir">components/</span>  <span class="hot" data-k="comp">KpiCard · GraficoMensal</span>
+├── <span class="dir">lib/api/</span>     <span class="hot" data-k="cliente">cliente.ts</span> · <span class="hot" data-k="kpis">kpis.ts</span>
+└── <span class="dir">types/</span>       <span class="hot" data-k="types">kpis.ts</span></div>
+    <div class="col">
+      <button class="btn red" id="arMuda" style="margin-bottom:14px">chegou o login (aula 5)</button>
+      <div class="tip" id="arTip" style="min-height:250px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CHECKPOINT C -->
+<section class="slide" data-ck="C" data-notes="O C1 é o array de dependências da aula 1, agora num caso real. Se o C2 vier baixo, volta no slide anterior e aperta o botão do login.">
+  <span class="cp"><span>✓ Checkpoint C</span>Dashboard e arquitetura</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <h3 class="lib">Bloco C na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
+      <div class="code-big">DS4C</div>
+      <div class="items">
+        <div><b>C1</b>O filtro muda e os cards não: qual o erro?</div>
+        <div><b>C2</b>O token da aula 5: onde a mudança entra?</div>
+      </div>
+    </div>
+    <div class="painel" data-painel="C"></div>
+  </div>
+</section>
+
+<!-- EXERCICIO -->
+<section class="slide" data-b="Exercício" data-notes="Enunciado completo em exercicios/aula4.md do template. O número do gabarito não vai pro slide: cada um anota no PR o faturamento de março de 2026 e o ticket médio do 4º trimestre de 2025, e a gente confere. Entrega por PR na branch aula-4, com a declaração de IA.">
+  <div class="kick">Exercício · BI da Loja Aurora</div>
+  <h2 style="margin-bottom:16px">O dashboard da Aurora</h2>
+  <div class="row" style="gap:32px">
+    <div class="check" style="flex:1.45">
+      <label><input type="checkbox"><span><code>drf-spectacular</code> no ar: Swagger e Redoc com <b>todos</b> os endpoints, parâmetros e o 503 do health</span></label>
+      <label><input type="checkbox"><span>App <code>kpis</code> com <code>services.py</code>: resumo, mensal, por região (<code>?por=</code>), por categoria, ranking, top 10. Todos com período</span></label>
+      <label><input type="checkbox"><span>Anotar no PR o faturamento de <b>março/2026</b> e o ticket médio do <b>4º tri/2025</b> (a gente confere com o gabarito)</span></label>
+      <label><input type="checkbox"><span>Next em <code>frontend/</code> com <code>app/</code>, <code>components/</code>, <code>lib/api/</code> e <code>types/</code></span></label>
+      <label><input type="checkbox"><span><code>/dashboard</code>: 4 cards, gráfico mensal, por região e ranking de vendedores</span></label>
+      <label><input type="checkbox"><span>Filtro de período refazendo <b>todas</b> as chamadas</span></label>
+      <label><input type="checkbox"><span>Estados de carregando, erro (back fora) e vazio (período sem venda)</span></label>
+      <label><input type="checkbox"><span>CORS liberado só pra origem do front, pelo <code>.env</code></span></label>
+    </div>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="note gold" style="font-size:19px">Entrega: PR <code>aula-4</code> com prints do dashboard (com e sem filtro), do Swagger e da conferência com o gabarito.</div>
+      <div class="card" style="font-size:19px"><div class="lab" style="color:var(--red)">Dica</div><p style="font-size:19px">Escreve o <code>services.py</code> inteiro e confere no Swagger <b>antes</b> de abrir o front.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- EM CASA -->
+<section class="slide" data-b="Fechamento">
+  <div class="kick">Em casa</div>
+  <h2>Pra aprofundar sozinho</h2>
+  <div class="g3" style="gap:22px">
+    <div class="card"><div class="lab" style="color:var(--red)">Contrato</div><h3>Tipos a partir do schema</h3><p style="font-size:19px">O <code>openapi-typescript</code> gera o <code>types/</code> sozinho a partir do <code>/api/schema/</code>.</p><p style="font-size:16px;margin-top:8px"><a href="https://openapi-ts.dev/">openapi-ts.dev</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Front</div><h3>React Query ou SWR</h3><p style="font-size:19px">Cache, revalidação e a resposta velha que chega depois da nova (o cleanup da aula 1).</p><p style="font-size:16px;margin-top:8px"><a href="https://tanstack.com/query/latest">tanstack.com/query</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Banco</div><h3>Índices e EXPLAIN</h3><p style="font-size:19px">Índice em <code>pedidos.data</code> e <code>status</code>, e o <code>EXPLAIN ANALYZE</code> pra ver se ele é usado.</p><p style="font-size:16px;margin-top:8px"><a href="https://supabase.com/docs/guides/database/query-optimization">supabase.com/docs/.../query-optimization</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Visualização</div><h3>Qual gráfico usar</h3><p style="font-size:19px">Linha, barra, e por que quase nunca pizza.</p><p style="font-size:16px;margin-top:8px"><a href="https://www.data-to-viz.com/caveats.html">data-to-viz.com/caveats</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Django</div><h3>Agregação a fundo</h3><p style="font-size:19px"><code>aggregate</code>, <code>annotate</code>, <code>filter</code> dentro do <code>Count</code> e a ordem que muda o resultado.</p><p style="font-size:16px;margin-top:8px"><a href="https://docs.djangoproject.com/en/stable/topics/db/aggregation/">docs.djangoproject.com · aggregation</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">DRF</div><h3>drf-spectacular</h3><p style="font-size:19px"><code>@extend_schema</code>, exemplos de resposta e <code>spectacular --validate</code>.</p><p style="font-size:16px;margin-top:8px"><a href="https://drf-spectacular.readthedocs.io/">drf-spectacular.readthedocs.io</a></p></div>
+  </div>
+</section>
+
+<!-- FECHAMENTO -->
+<section class="slide dark" data-ck="D">
+  <div class="kick">Pra levar</div>
+  <h2>5 frases da aula</h2>
+  <div style="display:grid;gap:14px">
+    <p class="f">1 · O <b>schema OpenAPI</b> é o contrato. Swagger e Redoc só desenham</p>
+    <p class="f">2 · A conta mora no <b>back</b>, numa camada de serviço, escrita uma vez</p>
+    <p class="f">3 · Faturamento é <b>só pedido pago</b>, com o preço do item</p>
+    <p class="f">4 · CORS é o <b>navegador</b> protegendo o usuário. <code>NEXT_PUBLIC_</code> é público</p>
+    <p class="f">5 · Componente não chama <code>fetch</code>: chama <code>lib/api</code></p>
+  </div>
+  <div class="row f" style="margin-top:34px;align-items:center">
+    <div class="note" style="flex:1"><b style="color:var(--gold)">Bloco D na ficha</b> · não abriu? código FM4D<br>O que ficou menos claro hoje?<div style="margin-top:12px"><button class="btn gold" data-libera="D">liberar bloco D</button> <span class="stat" id="libD" style="color:#c9d2dc;margin-left:10px"></span></div></div>
+    <div style="flex:1;text-align:right"><div class="stat" style="color:#c9d2dc">Próxima aula</div><h3 style="font-size:46px">Auth</h3><p style="font-size:21px;color:#c9d2dc">Login com Google, e o vendedor só vê o que é dele</p></div>
+  </div>
+</section>
+
+<div class="foot"><span id="fB"></span><span class="nav"><span id="fN"></span><button id="bP" aria-label="Anterior">‹</button><button id="bN" aria-label="Próximo">›</button><button id="bF" aria-label="Tela cheia">⛶</button></span></div>
+<div class="notes" id="notes"></div>
+<div class="prog" id="prog"></div>
+</div>
+
+<script>
+
+
+{
+const stage=document.getElementById('stage');
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+const fit=()=>{const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`translate(-50%,-50%) scale(${s})`};
+addEventListener('resize',fit);fit();
+let lastB='';const blk=slides.map(s=>{if(s.dataset.b)lastB=s.dataset.b;return lastB});
+const frags=i=>[...slides[i].querySelectorAll('.f')].sort((a,b)=>(+(a.dataset.o||0))-(+(b.dataset.o||0)));
+const shown=i=>frags(i).filter(e=>e.classList.contains('v')).length;
+const hooks={};
+const runHook=i=>{const h=slides[i].dataset.hook;if(h&&hooks[h])hooks[h](slides[i],shown(i))};
+function typeCmd(el,instant){const t=el.querySelector('.t');if(!t)return;const full=t.dataset.t;clearInterval(el._iv);
+  if(instant){t.textContent=full;el.classList.add('done');return}
+  t.textContent='';el.classList.remove('done');let k=0;
+  el._iv=setInterval(()=>{t.textContent=full.slice(0,++k);if(k>=full.length){clearInterval(el._iv);setTimeout(()=>el.classList.add('done'),180)}},38)}
+function show(el,instant){el.classList.add('v');if(el.classList.contains('cmd'))typeCmd(el,instant)}
+function hide(el){el.classList.remove('v','done');clearInterval(el._iv);const t=el.querySelector&&el.querySelector('.t');if(t)t.textContent=''}
+const notes=document.getElementById('notes');
+function go(i,all){i=Math.max(0,Math.min(slides.length-1,i));
+  slides[cur].classList.remove('on');cur=i;const s=slides[i];s.classList.add('on');
+  frags(i).forEach(e=>all?show(e,true):hide(e));runHook(i);
+  stage.dataset.th=s.classList.contains('dark')?'dark':s.classList.contains('redbg')?'redbg':'';
+  document.getElementById('fB').textContent=(i?'Aula 4 · '+blk[i]:'');
+  document.getElementById('fN').textContent=(i+1)+' / '+slides.length;
+  document.getElementById('prog').style.width=((i+1)/slides.length*100)+'%';
+  notes.innerHTML=s.dataset.notes?'<b>Nota:</b> '+s.dataset.notes:'<b>Nota:</b> sem notas neste slide.';
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+function next(){const fs=frags(cur),n=shown(cur);if(n<fs.length){show(fs[n]);runHook(cur)}else go(cur+1,false)}
+function prev(){const fs=frags(cur),n=shown(cur);if(n>0){hide(fs[n-1]);runHook(cur)}else go(cur-1,true)}
+document.getElementById('bN').onclick=next;document.getElementById('bP').onclick=prev;
+const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+document.getElementById('bF').onclick=fs;
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
+  else if(e.key==='f'||e.key==='F')fs();
+  else if(e.key==='n'||e.key==='N')notes.classList.toggle('on');
+});
+const fromHash=()=>{const n=parseInt(location.hash.slice(1));return isNaN(n)?0:n-1};
+addEventListener('hashchange',()=>{const n=fromHash();if(n!==cur)go(n,false)});
+
+/* poll */
+document.querySelectorAll('.counter').forEach(c=>{const v=c.querySelector('.val');c.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.textContent=Math.max(0,+v.textContent+ +b.dataset.d)})});
+
+/* quiz */
+document.querySelectorAll('.quiz').forEach(q=>q.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(q.classList.contains('done'))return;q.classList.add('done');
+  q.querySelectorAll('button').forEach(x=>{if(x.dataset.k===q.dataset.ok)x.classList.add('right')});
+  if(b.dataset.k!==q.dataset.ok)b.classList.add('wrong')}));
+
+/* ===== configuração da aula (troca aqui) ===== */
+const CFG={
+  aula:'aula4',
+  endpoint:'https://script.google.com/macros/s/AKfycbwc3o0lRO_Glexfna6U36x2VRF3WmcMB_JYzWZpqGI7RHtxdv7gBXicH8mZcTKb-mS5/exec',   // URL /exec do Apps Script (a mesma da ficha). Vazio = painel em modo demonstração
+  ficha:'https://azui09.github.io/aulas-tec-ejem/aula4/ficha/',
+  crmApi:''      // URL base da API do CRM, sem barra no fim (ex: https://aurora-crm.onrender.com). Vazio = placeholder
+};
+document.getElementById('fichaUrl').textContent=CFG.ficha.replace(/^https?:\/\//,'');
+
+const seg=(id,fn,ini)=>{const bs=[...document.querySelectorAll('#'+id+' button')];
+  const set=k=>{bs.forEach(b=>b.classList.toggle('on',b.dataset.k===k));fn(k)};
+  bs.forEach(b=>b.onclick=()=>set(b.dataset.k));set(ini);return set};
+const R$=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+/* swagger x redoc do CRM */
+{const host=CFG.crmApi?CFG.crmApi.replace(/^https?:\/\//,''):'url-da-api-do-crm';
+ const box=document.getElementById('docBox'),tip=document.getElementById('docTip'),ln=document.getElementById('docLink');
+ const M={sw:{h:`<div class="sw"><div class="hd">API do CRM · Loja Aurora <span>Authorize 🔓</span></div>
+   <div class="op"><i>POST</i>/api/v1/auth/login/</div><div class="op"><i>GET</i>/api/v1/pedidos/</div>
+   <div class="bd"><div class="lb">Parameters</div>data_inicio · data_fim · status · page · page_size<div class="lb">Responses</div><span class="cd ok">200</span><span class="cd bad">401</span><span class="cd bad">429</span><div style="margin-top:12px"><span class="btn" style="font-size:16px;padding:8px 16px">Try it out</span></div></div></div>`,
+   t:'<h3>Swagger · pra testar</h3><p style="font-size:21px">Cada endpoint vira um formulário. <b>Try it out</b> manda a request de verdade, com a <code>X-API-Key</code> do Authorize.</p>',l:'/api/docs/'},
+  rd:{h:`<div class="rd"><div class="nav"><b>Pedidos</b><span>Listar pedidos</span><span>Detalhe</span><b>Clientes</b><span>Listar clientes</span><b>Auth</b><span>Login</span></div>
+   <div class="ct"><h3 style="font-size:26px;margin-bottom:8px">Listar pedidos</h3><p style="font-size:18px;color:var(--mut)">Pedidos com os itens embutidos, paginados.</p>
+   <div style="font:600 14px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:12px 0 6px">Query parameters</div>
+   <p style="font-size:17px"><code>data_inicio</code> string &lt;date&gt;<br><code>status</code> "pago" · "cancelado" · "devolvido"<br><code>page_size</code> integer ≤ 500</p></div></div>`,
+   t:'<h3>Redoc · pra ler</h3><p style="font-size:21px">Uma página só, de cima a baixo, com os modelos de resposta. Bom pra mandar pro cliente ou ler antes de codar.</p>',l:'/api/redoc/'}};
+ seg('docSeg',k=>{box.innerHTML=M[k].h;tip.innerHTML=M[k].t;ln.textContent=host+M[k].l},'sw');}
+
+/* @extend_schema */
+{const C={sem:`<span class="k">class</span> <span class="fn">HealthView</span>(APIView):
+    <span class="k">def</span> <span class="fn">get</span>(self, request):
+        ...
+
+<span class="c"># $ python manage.py spectacular --validate</span>
+<span class="c"># Warning: unable to guess serializer.</span>
+<span class="c"># HealthView is not a GenericAPIView.</span>`,
+ com:`<span class="k">class</span> <span class="fn">HealthSerializer</span>(serializers.Serializer):
+    status = serializers.CharField()
+    database = serializers.CharField()
+    crm = serializers.CharField()
+
+<span class="k">class</span> <span class="fn">HealthView</span>(APIView):
+    <span class="hl">@extend_schema(responses={</span>
+<span class="hl">        200: HealthSerializer,</span>
+<span class="hl">        503: HealthSerializer})</span>
+    <span class="k">def</span> <span class="fn">get</span>(self, request):
+        ...`};
+ const S={sem:`<div class="lb">Responses</div><span class="cd">200</span><span class="wn">No response body</span><div style="margin-top:14px;color:var(--mut)">Quem lê não sabe que existe <b>"database"</b>, nem que pode vir 503.</div>`,
+ com:`<div class="lb">Responses</div><span class="cd ok">200</span>Health<div style="margin:6px 0 10px;color:var(--mut)">{ "status": "string",<br>&nbsp; "database": "string", "crm": "string" }</div><span class="cd bad">503</span>Health`};
+ seg('exSeg',k=>{document.getElementById('exCode').innerHTML=C[k];document.getElementById('exSw').innerHTML=S[k]},'sem');}
+
+/* quem chama o serviço */
+{const ls=[...document.querySelectorAll('#svLayer [data-l]')];
+ seg('svSeg',k=>ls.forEach(d=>d.classList.toggle('on',d.dataset.l===k)),'v');}
+
+/* aggregate x annotate */
+{const ROWS=[[101,'jan','pago',120],[102,'jan','pago',80],[103,'jan','cancelado',300],[104,'fev','pago',200],[105,'fev','pago',50],[106,'mar','pago',150],[107,'mar','cancelado',90],[108,'mar','pago',100]];
+ const t=document.getElementById('agT');
+ ROWS.forEach(r=>{const tr=document.createElement('tr');tr.dataset.m=r[1];tr.dataset.s=r[2];tr.innerHTML=`<td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}.00</td>`;t.appendChild(tr)});
+ const pagos=ROWS.filter(r=>r[2]==='pago'),soma=m=>pagos.filter(r=>!m||r[1]===m).reduce((a,r)=>a+r[3],0);
+ const C={agg:`ItemPedido.objects
+  .filter(pedido__status=<span class="s">"pago"</span>)
+  .<span class="hl">aggregate</span>(total=Sum(<span class="s">"subtotal"</span>))`,
+  ann:`ItemPedido.objects
+  .filter(pedido__status=<span class="s">"pago"</span>)
+  .<span class="hl">values("mes")</span>
+  .<span class="hl">annotate</span>(total=Sum(<span class="s">"subtotal"</span>))`};
+ const O={agg:()=>`{<span class="k2">"total"</span>: <span class="s">Decimal("${soma()}.00")</span>}
+
+<span class="c"># um dicionário, um número</span>`,
+  ann:()=>`[{<span class="k2">"mes"</span>: <span class="s">"jan"</span>, <span class="k2">"total"</span>: <span class="n">${soma('jan')}</span>},
+ {<span class="k2">"mes"</span>: <span class="s">"fev"</span>, <span class="k2">"total"</span>: <span class="n">${soma('fev')}</span>},
+ {<span class="k2">"mes"</span>: <span class="s">"mar"</span>, <span class="k2">"total"</span>: <span class="n">${soma('mar')}</span>}]
+<span class="c"># uma linha por grupo (GROUP BY)</span>`};
+ seg('agSeg',k=>{document.getElementById('agCode').innerHTML=C[k];document.getElementById('agOut').innerHTML=O[k]();
+   t.querySelectorAll('tr[data-m]').forEach(tr=>{tr.className=tr.dataset.s!=='pago'?'x':(k==='ann'?'g'+(['jan','fev','mar'].indexOf(tr.dataset.m)+1):'')})},'agg');}
+
+/* a pegadinha (números de exemplo) */
+{const S={st:'todos',pr:'prod'},BASE=8412330.50,F={st:1.134,pr:1.045};
+ const draw=()=>{['pgSt','pgPr'].forEach((id,i)=>{const k=['st','pr'][i];document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]))});
+  const v=BASE*(S.st==='todos'?F.st:1)*(S.pr==='prod'?F.pr:1),ok=S.st==='pago'&&S.pr==='item';
+  document.getElementById('pgVal').textContent=R$(v);document.getElementById('pgVal').style.color=ok?'var(--ok)':'var(--red)';
+  document.getElementById('pgDif').textContent=ok?'bate com o gabarito':'+'+((v/BASE-1)*100).toFixed(1).replace('.',',')+'% em relação ao gabarito';
+  const ver=document.getElementById('pgVer');
+  if(ok){ver.className='verdict ok';ver.innerHTML='Só pedido pago, com o preço do dia do pedido.'}
+  else{const e=[];if(S.st==='todos')e.push('cancelado e devolvido não são venda');if(S.pr==='prod')e.push('o preço atual não é o que o cliente pagou');ver.className='verdict bad';ver.innerHTML='Parece plausível. Está errado: '+e.join(', e ')+'.'}};
+ [['pgSt','st'],['pgPr','pr']].forEach(([id,k])=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{S[k]=b.dataset.v;draw()}));draw();}
+
+/* árvore do front */
+{const T={app:['app/','Uma pasta por rota. <code>app/dashboard/page.tsx</code> vira <code>/dashboard</code>. A página junta os componentes e guarda o estado (período, dados).'],
+ comp:['components/','Pedaços de tela que <b>só recebem dados</b> por props: <code>KpiCard</code>, <code>GraficoMensal</code>, <code>FiltroPeriodo</code>. Não sabem que existe uma API.'],
+ api:['lib/api/','O <b>único</b> lugar que fala com o DRF. <code>cliente.ts</code> faz o fetch; <code>kpis.ts</code> tem uma função por endpoint. Na aula 5 o token entra aqui.'],
+ types:['types/','O formato de cada resposta em TypeScript. Errou o nome de um campo? O editor avisa antes de rodar.']};
+ const hs=[...document.querySelectorAll('#feTree .hot')],tip=document.getElementById('feTip');
+ const set=k=>{hs.forEach(h=>h.classList.toggle('sel',h.dataset.k===k));tip.innerHTML=`<h3>${T[k][0]}</h3><p style="font-size:22px">${T[k][1]}</p>`};
+ hs.forEach(h=>h.onclick=()=>set(h.dataset.k));set('api');}
+
+/* NEXT_PUBLIC_ */
+{const T={url:{c:`<span class="okc">// _next/static/chunks/app/dashboard.js</span>
+const BASE = "http://localhost:8000";`,v:'ok',t:'Vai pro navegador, e tudo bem: a URL da API é pública de qualquer jeito.'},
+ sec:{c:`<span class="okc">// _next/static/chunks/app/dashboard.js</span>
+const k = "<span class="er" style="display:inline;padding:0 4px">sb_secret_9fK2...vQ</span>";`,v:'bad',t:'Vazou. Qualquer um com DevTools copia a chave que <b>ignora o RLS</b> (aula 2). O Supabase até recusa ela no navegador (401), mas quem copiou usa no curl. .gitignore não ajuda: ela está no site.'},
+ sem:{c:`<span class="okc">// _next/static/chunks/app/dashboard.js</span>
+const BASE = undefined;`,v:'neu',t:'Sem o prefixo, o valor fica só no servidor. No navegador vira <code>undefined</code>: é o erro de quem esquece o prefixo na URL da API.'}};
+ const bs=[...document.querySelectorAll('#npVars button')];
+ const set=k=>{bs.forEach(b=>b.classList.toggle('on',b.dataset.k===k));document.getElementById('npCons').innerHTML=T[k].c;const v=document.getElementById('npVer');v.className='verdict '+T[k].v;v.innerHTML=T[k].t};
+ bs.forEach(b=>b.onclick=()=>set(b.dataset.k));set('url');}
+
+/* CORS */
+{const M={nada:{c:`<span class="er">Access to fetch at 'http://localhost:8000/api/kpis/resumo/'
+from origin 'http://localhost:3000' has been blocked by
+CORS policy: No 'Access-Control-Allow-Origin' header
+is present on the requested resource.</span>`,l:'"GET /api/kpis/resumo/ HTTP/1.1" <span class="gr">200</span> 214',v:'bad',t:'O Django respondeu <b>200</b>. Quem jogou a resposta fora foi o <b>navegador</b>: faltou o header que libera a origem :3000.'},
+ lista:{c:`<span class="okc">resumo/  200  fetch  0,2 kB
+Access-Control-Allow-Origin: http://localhost:3000</span>`,l:'"GET /api/kpis/resumo/ HTTP/1.1" <span class="gr">200</span> 214',v:'ok',t:'A resposta traz o header com a origem do front. O navegador entrega o JSON pro JavaScript.'},
+ tudo:{c:`<span class="okc">resumo/  200  fetch  0,2 kB
+Access-Control-Allow-Origin: *</span>`,l:'"GET /api/kpis/resumo/ HTTP/1.1" <span class="gr">200</span> 214',v:'neu',t:'Funciona, mas libera <b>qualquer site</b> a ler a API pelo navegador de quem visita. Com login (aula 5), isso é um problema.'}};
+ seg('coSeg',k=>{document.getElementById('coCons').innerHTML=M[k].c;document.getElementById('coLog').innerHTML=M[k].l;const v=document.getElementById('coVer');v.className='verdict '+M[k].v;v.innerHTML=M[k].t},'nada');}
+
+/* estados de tela */
+{const card=(lb,vl,sk)=>`<div class="kpi"><div class="lb">${lb}</div><div class="vl${sk?' sk':''}">${vl}</div></div>`;
+ const B={load:`<div class="kpis" style="grid-template-columns:1fr 1fr">${card('Faturamento','R$ 0.000.000',1)}${card('Ticket médio','R$ 0.000',1)}</div>`,
+  erro:'<div class="state erro">Não deu pra carregar os indicadores.<br><span style="font:500 18px Inter">Tenta de novo em instantes.</span></div>',
+  vazio:'<div class="state vazio">Nenhuma venda paga nesse período.<br><span style="font:500 18px Inter">Escolhe outro período no filtro.</span></div>',
+  ok:`<div class="kpis" style="grid-template-columns:1fr 1fr">${card('Faturamento','R$ 2.104.880')}${card('Ticket médio','R$ 1.871,22')}</div>`};
+ const T={load:['Carregando','A request saiu e não voltou. Um esqueleto no lugar do número: a tela não pula quando o dado chega.'],
+  erro:['Erro','O back caiu ou respondeu 500. Mensagem pra pessoa, não o stack trace. O <code>throw</code> do <code>cliente.ts</code> chega aqui pelo <code>.catch</code>.'],
+  vazio:['Vazio','Deu certo, mas não tem venda. <b>Não é erro</b>: é zero. É o estado que todo mundo esquece.'],
+  ok:['Sucesso','Os números. Só aqui a tela desenha os cards e os gráficos.']};
+ seg('esSeg',k=>{document.getElementById('esBox').innerHTML=B[k];document.getElementById('esTip').innerHTML=`<h3>${T[k][0]}</h3><p style="font-size:22px">${T[k][1]}</p>`},'load');}
+
+/* dashboard (números de exemplo) */
+{const M25=[310,290,350,360,380,370,395,410,400,430,780,820],M26=M25.map((v,i)=>Math.round(v*1.22+(i%3)*7));
+ const REG=[['SE',.41],['S',.2],['NE',.2],['CO',.12],['N',.07]],NM=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+ const P={t1:{m:M26.slice(0,3),l:NM.slice(0,3)},a25:{m:M25,l:NM},a26:{m:M26,l:NM}};
+ const k=(lb,vl)=>`<div class="kpi"><div class="lb">${lb}</div><div class="vl">${vl}</div></div>`;
+ seg('dbSeg',key=>{const p=P[key],tot=p.m.reduce((a,b)=>a+b,0)*1000,ped=Math.round(tot/1860);
+  document.getElementById('dbKpis').innerHTML=k('Faturamento',R$(tot).replace(/,00$/,''))+k('Ticket médio',R$(tot/ped))+k('Pedidos pagos',ped.toLocaleString('pt-BR'))+k('Cancelamento',(key==='a25'?'8,3':'8,0')+'%');
+  const mx=Math.max(...p.m),W=700,H=220,x=i=>40+i*(W-70)/Math.max(1,p.m.length-1),y=v=>H-30-(v/mx)*(H-55);
+  let s=`<line x1="40" y1="${H-30}" x2="${W-20}" y2="${H-30}" stroke="#dde1e6" stroke-width="2"/>`;
+  s+=`<polyline fill="none" stroke="#A91B2E" stroke-width="4" points="${p.m.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+  p.m.forEach((v,i)=>{s+=`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="#A91B2E"/><text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="14" font-family="Inter" fill="#5B6573">${p.l[i]}</text>`});
+  document.getElementById('dbLine').innerHTML=s;
+  let b='';REG.forEach(([r,f],i)=>{const w=f/REG[0][1]*330;b+=`<text x="10" y="${30+i*40}" font-size="16" font-weight="700" font-family="Inter" fill="#0F1B2A">${r}</text><rect x="50" y="${14+i*40}" width="${w}" height="24" rx="5" fill="${i?'#0F1B2A':'#A91B2E'}"/><text x="${58+w}" y="${31+i*40}" font-size="14" font-family="Inter" fill="#5B6573">${Math.round(f*100)}%</text>`});
+  document.getElementById('dbBar').innerHTML=b},'t1');}
+
+/* formatação */
+{const M={brl:['brl.format(1289.9)','R$ 1.289,90','Ponto de milhar, vírgula nos centavos, símbolo na frente. Sem biblioteca.'],
+ cmp:['compacto.format(1282918)','1,3 mi','Pro eixo do gráfico: número curto que cabe. No tooltip, o valor inteiro.'],
+ pct:['pct.format(0.0817)','8,2%','A taxa de cancelamento vem como fração (0.0817). O formatador multiplica por 100.'],
+ data:['new Date("2026-03-01")','28/02/2026, 21:00','Texto <code>AAAA-MM-DD</code> é lido como meia-noite em <b>UTC</b>. Em São Paulo é dia 28 de fevereiro: o gráfico mostra o mês errado. Formata a partir do texto, ou usa <code>"2026-03-01T00:00"</code>.']};
+ seg('fmSeg',k=>{document.getElementById('fmIn').textContent=M[k][0];const o=document.getElementById('fmOut');o.textContent=M[k][1];o.style.color=k==='data'?'var(--bad)':'var(--navy)';document.getElementById('fmTip').innerHTML=`<p style="font-size:21px">${M[k][2]}</p>`},'brl');}
+
+/* árvore preenchida */
+{const T={models:'Os dados que vieram do CRM. A fonte de tudo.',sync:'Traz o CRM pro Supabase. Roda fora de request (aula 3), agendada na aula 8.',health:'Diz se o banco e o CRM respondem. 503 quando algo cai.',
+ services:'A conta dos KPIs, escrita uma vez. A view, a exportação e o assistente chamam a mesma função.',views:'Lê o período, chama o serviço, serializa. Documentada com <code>@extend_schema</code>.',
+ page:'Guarda o período e os dados. Decide qual estado mostrar.',comp:'Só desenham o que recebem por props.',cliente:'O fetch, o <code>res.ok</code> e o JSON, num lugar só.',kpis:'Uma função por endpoint, e o <code>Number()</code> do Decimal.',types:'O formato de cada resposta.'};
+ const MUDA={services:'Recebe o usuário e filtra pelo papel: vendedor só soma os pedidos dele.',cliente:'Pega o token da sessão e manda <code>Authorization: Bearer ...</code> em toda request.'};
+ const hs=[...document.querySelectorAll('#arTree .hot')],tip=document.getElementById('arTip'),bt=document.getElementById('arMuda');let modo=false;
+ const sel=k=>{modo=false;bt.textContent='chegou o login (aula 5)';hs.forEach(h=>{h.classList.remove('muda');h.classList.toggle('sel',h.dataset.k===k)});tip.innerHTML=`<h3>${hs.find(h=>h.dataset.k===k).textContent}</h3><p style="font-size:22px">${T[k]}</p>`};
+ hs.forEach(h=>h.onclick=()=>sel(h.dataset.k));
+ bt.onclick=()=>{if(modo){sel('services');return}modo=true;bt.textContent='voltar';hs.forEach(h=>{h.classList.remove('sel');h.classList.toggle('muda',!!MUDA[h.dataset.k])});
+  tip.innerHTML='<h3>Aula 5: dos arquivos de hoje, mudam dois</h3><p style="font-size:20px"><b>services.py</b> · '+MUDA.services+'</p><p style="font-size:20px;margin-top:10px"><b>cliente.ts</b> · '+MUDA.cliente+'</p><p style="font-size:20px;margin-top:10px;color:var(--mut)">Nenhum componente muda. O que entra de novo é a autenticação no DRF, num arquivo próprio.</p>'};
+ sel('services');}
+
+/* painel ao vivo dos checkpoints */
+const PAINEL={key:null,iv:null};
+try{PAINEL.key=localStorage.getItem('ejem-painel-chave')}catch(e){}
+const ITENS={A:[['A1','aggregate x annotate'],['A2','Só pedido pago'],['A3','Conta no back (aberta)']],B:[['B1','Quem bloqueia o CORS'],['B2','NEXT_PUBLIC_']],C:[['C1','Dependências do efeito'],['C2','Onde entra o token']]};
+function pinta(el,b,j){const it=ITENS[b];
+  const bars=it.map(([k,nome])=>{const v=(j.itens||{})[k]||{n:0,pct:0},p=Math.round((v.pct||0)*100),cl=p>=70?'':p>=40?'mid':'low';
+    return `<div class="bar ${v.n?cl:''}"><div class="l"><span>${k} · ${nome}</span><span>${v.n?p+'%':'–'}</span></div><div class="t"><i style="width:${v.n?p:0}%"></i></div></div>`}).join('');
+  el.innerHTML=`<div class="tp"><h3>Ao vivo · bloco ${b}</h3><div style="text-align:right"><div class="n">${j.enviaram||0}</div><div class="stat">enviaram</div></div></div>${bars}<div class="msg">${j.msg||('bloco liberado pra turma · atualizado às '+new Date().toLocaleTimeString('pt-BR').slice(0,5))}</div>`}
+function consulta(el){const b=el.dataset.painel;
+  if(!CFG.endpoint){const fake={enviaram:12,itens:{}};ITENS[b].forEach(([k],i)=>fake.itens[k]={n:12,pct:[.83,.58,.92,.5,.75][i%5]});fake.msg='modo demonstração: configure o endpoint no topo do script';pinta(el,b,fake);return}
+  fetch(`${CFG.endpoint}?acao=agregados&aula=${CFG.aula}&bloco=${b}&chave=${encodeURIComponent(PAINEL.key||'')}&t=${Date.now()}`).then(r=>r.json()).then(j=>{
+    if(!j.ok){if(j.erro==='chave'){PAINEL.key=null;try{localStorage.removeItem('ejem-painel-chave')}catch(e){}abre(el,'Chave recusada.')}else pinta(el,b,{enviaram:0,msg:'erro: '+j.erro});return}
+    pinta(el,b,j)}).catch(()=>pinta(el,b,{enviaram:0,msg:'sem contato com o servidor'}))}
+function pedeChave(){if(!CFG.endpoint)return true;if(PAINEL.key)return true;const k=prompt('Chave do professor (PROF_KEY do Apps Script)');if(!k)return false;PAINEL.key=k.trim();try{localStorage.setItem('ejem-painel-chave',PAINEL.key)}catch(e){}return true}
+function libera(b){
+  if(!CFG.endpoint)return Promise.resolve({ok:true,demo:true});
+  return fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'liberar',aula:CFG.aula,bloco:b,chave:PAINEL.key||''})}).then(r=>r.json()).then(j=>{
+    if(!j.ok&&j.erro==='chave'){PAINEL.key=null;try{localStorage.removeItem('ejem-painel-chave')}catch(e){}}
+    return j}).catch(()=>({ok:false,erro:'sem contato com o servidor'}))}
+function abre(el,msg){const b=el.dataset.painel;
+  el.innerHTML=`<div class="tp"><h3>Painel ao vivo</h3></div><p style="font-size:21px;color:var(--mut);margin:20px 0">${msg||'Libera o bloco '+b+' na ficha de todo mundo e mostra quantos enviaram e a taxa de acerto por item.'}</p><button class="btn red">liberar bloco ${b} e abrir painel</button>`;
+  el.querySelector('button').onclick=()=>{if(!pedeChave())return;const bt=el.querySelector('button');bt.textContent='liberando...';
+    libera(b).then(j=>{
+      if(!j.ok){abre(el,j.erro==='chave'?'Chave recusada. Tenta de novo.':'Não consegui liberar ('+j.erro+'). Passa o código do slide pra turma.');return}
+      el.dataset.vivo='1';el.dataset.lib=j.demo?'demo':'1';consulta(el);clearInterval(PAINEL.iv);
+      PAINEL.iv=setInterval(()=>{if(el.closest('.slide').classList.contains('on'))consulta(el)},8000)})}}
+document.querySelectorAll('.painel').forEach(el=>abre(el));
+document.querySelectorAll('[data-libera]').forEach(bt=>bt.onclick=()=>{if(!pedeChave())return;const b=bt.dataset.libera,st=document.getElementById('lib'+b);st.textContent='liberando...';
+  libera(b).then(j=>{st.textContent=j.ok?(j.demo?'modo demonstração':'liberado pra turma'):(j.erro==='chave'?'chave recusada':'falhou: passa o código')})});
+
+
+go(fromHash(),false);
+}
+</script>
+</body>
+</html>
