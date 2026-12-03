@@ -345,10 +345,10 @@ table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;bord
 .vars{display:grid;gap:10px}
 .vars button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:12px;padding:12px 16px;font:600 19px "JetBrains Mono",monospace;transition:.2s}
 .vars button.on{border-color:var(--red);background:var(--pink)}
-.fmt{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
-.fmt .in{background:var(--term);color:#e5c07b;border-radius:12px;padding:14px 18px;font:600 22px "JetBrains Mono",monospace}
+.fmt{display:grid;grid-template-columns:1fr;gap:6px;justify-items:stretch}
+.fmt .in{background:var(--term);color:#e5c07b;border-radius:12px;padding:14px 18px;font:600 22px "JetBrains Mono",monospace;white-space:nowrap}
 .fmt .out{background:#fff;border-radius:12px;padding:14px 18px;font:700 26px Inter;color:var(--navy);box-shadow:0 6px 20px #0f1b2a10}
-.fmt .ar{font:700 30px Inter;color:#b5bcc5}
+.fmt .ar{font:700 26px Inter;color:#b5bcc5;text-align:center;line-height:1}
 .layer{display:grid;gap:12px}
 .layer div{background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:12px 18px;font:600 21px Inter;display:flex;justify-content:space-between;align-items:center;transition:.25s}
 .layer div small{font:500 16px "JetBrains Mono",monospace;color:var(--mut)}
@@ -385,11 +385,10 @@ table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;bord
     <div class="col" style="flex:1.3">
       <div style="display:grid;gap:14px">
         <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">1</span>O contrato da API</span><span class="stat">6 min</span></div>
-        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">2</span>Endpoints de KPI</span><span class="stat">11 min</span></div>
-        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">3</span>Front conversando com o back</span><span class="stat">11 min</span></div>
-        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">4</span>Dashboard</span><span class="stat">8 min</span></div>
-        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">5</span>Arquitetura: onde mora cada coisa</span><span class="stat">4 min</span></div>
-        <div class="hand" style="margin:0;background:var(--navy);color:#fff"><span><span class="badge g" style="margin-right:18px">6</span>Exercício: o dashboard da Aurora</span><span class="stat" style="color:#c9d2dc">o resto</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">2</span>Endpoints de KPI</span><span class="stat">12 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">3</span>Front conversando com o back</span><span class="stat">12 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">4</span>Dashboard</span><span class="stat">10 min</span></div>
+        <div class="hand" style="margin:0;background:var(--navy);color:#fff"><span><span class="badge g" style="margin-right:18px">5</span>Exercício: o dashboard da Aurora</span><span class="stat" style="color:#c9d2dc">o resto</span></div>
       </div>
     </div>
     <div class="col">
@@ -533,9 +532,9 @@ urlpatterns += [
 </section>
 
 <!-- DIVIDER 2 -->
-<section class="slide redbg" data-b="KPIs · 11 min">
+<section class="slide redbg" data-b="KPIs · 12 min">
   <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
-  <div class="sec"><div class="num">02</div><div><h1>KPIs</h1><div class="tm">11 min · o banco faz a conta, a API entrega o número</div></div></div>
+  <div class="sec"><div class="num">02</div><div><h1>KPIs</h1><div class="tm">12 min · o banco faz a conta, a API entrega o número</div></div></div>
   <svg class="logo" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
 </section>
 
@@ -807,9 +806,9 @@ _itens_pagos(inicio, fim).values(campo)
 </section>
 
 <!-- DIVIDER 3 -->
-<section class="slide redbg" data-b="Front ↔ back · 11 min">
+<section class="slide redbg" data-b="Front ↔ back · 12 min">
   <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
-  <div class="sec"><div class="num">03</div><div><h1>Front ↔ back</h1><div class="tm">11 min · o Next pedindo número pro DRF</div></div></div>
+  <div class="sec"><div class="num">03</div><div><h1>Front ↔ back</h1><div class="tm">12 min · o Next pedindo número pro DRF</div></div></div>
   <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
 </section>
 
@@ -969,9 +968,9 @@ CORS_ALLOWED_ORIGINS = env.list(
 </section>
 
 <!-- DIVIDER 4 -->
-<section class="slide redbg" data-b="Dashboard · 8 min">
+<section class="slide redbg" data-b="Dashboard · 10 min">
   <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
-  <div class="sec"><div class="num">04</div><div><h1>Dashboard</h1><div class="tm">8 min · cards, gráficos e um filtro que refaz tudo</div></div></div>
+  <div class="sec"><div class="num">04</div><div><h1>Dashboard</h1><div class="tm">10 min · cards, gráficos e um filtro que refaz tudo</div></div></div>
   <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
 </section>
 
@@ -1032,7 +1031,7 @@ CORS_ALLOWED_ORIGINS = env.list(
 <section class="slide" data-notes="Clica nos exemplos. Intl.NumberFormat formata dinheiro do jeito brasileiro sem biblioteca. Cuidado com a data: new Date('2026-03-01') é lido como meia-noite em UTC, e em São Paulo isso é 28 de fevereiro às 21h. O gráfico mostra o mês errado. Formata a data a partir do texto, ou põe T00:00 no fim.">
   <div class="kick">Formatar pra quem lê</div>
   <h2 style="margin-bottom:20px">Dinheiro e data em pt-BR</h2>
-  <div class="row" style="gap:30px">
+  <div class="row" style="gap:30px;align-items:flex-start">
 <pre class="code" style="flex:1.15;font-size:17px"><span class="c">// src/lib/formato.ts</span>
 <span class="k">export const</span> brl = <span class="k">new</span> Intl.NumberFormat(<span class="s">"pt-BR"</span>,
   { style: <span class="s">"currency"</span>, currency: <span class="s">"BRL"</span> });
@@ -1044,7 +1043,7 @@ CORS_ALLOWED_ORIGINS = env.list(
   { style: <span class="s">"percent"</span>, maximumFractionDigits: <span class="n">1</span> });</pre>
     <div class="col" style="display:grid;gap:12px;align-content:start">
       <div class="seg" id="fmSeg"><button data-k="brl">brl</button><button data-k="cmp">compacto</button><button data-k="pct">pct</button><button data-k="data">!  data</button></div>
-      <div class="fmt"><div class="in" id="fmIn"></div><div class="ar">→</div><div class="out" id="fmOut"></div></div>
+      <div class="fmt"><div class="in" id="fmIn"></div><div class="ar">↓</div><div class="out" id="fmOut"></div></div>
       <div class="tip" id="fmTip" style="min-height:150px"></div>
     </div>
   </div>
@@ -1079,36 +1078,8 @@ CORS_ALLOWED_ORIGINS = env.list(
   </div>
 </section>
 
-<!-- DIVIDER 5 -->
-<section class="slide redbg" data-b="Arquitetura · 4 min">
-  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
-  <div class="sec"><div class="num">05</div><div><h1>Arquitetura</h1><div class="tm">4 min · o projeto de hoje, inteiro</div></div></div>
-  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
-</section>
-
-<!-- ARVORE PREENCHIDA -->
-<section class="slide" data-notes="As duas árvores que a gente desenhou no começo, agora preenchidas. Clica nos arquivos pra lembrar o papel de cada um. Depois aperta 'chegou o login (aula 5)': acendem só dois arquivos. É isso que as camadas compram: a mudança grande da próxima aula cabe em poucos lugares, e nenhum componente muda.">
-  <div class="kick">Onde mora cada coisa</div>
-  <h2 style="margin-bottom:18px">Se mudar, muda num lugar só</h2>
-  <div class="row" style="gap:24px">
-    <div class="files" id="arTree" style="flex:1.25;font-size:18px"><span class="dir">backend/</span>
-├── <span class="dir">crm/</span>    <span class="hot" data-k="models">models</span> · <span class="hot" data-k="sync">sincronizar_crm</span>
-├── <span class="dir">core/</span>   <span class="hot" data-k="health">health</span>
-└── <span class="dir">kpis/</span>   <span class="hot" data-k="services">services.py</span> · <span class="hot" data-k="views">views.py</span>
-<span class="dir">frontend/src/</span>
-├── <span class="dir">app/</span>         <span class="hot" data-k="page">dashboard/page.tsx</span>
-├── <span class="dir">components/</span>  <span class="hot" data-k="comp">KpiCard · GraficoMensal</span>
-├── <span class="dir">lib/api/</span>     <span class="hot" data-k="cliente">cliente.ts</span> · <span class="hot" data-k="kpis">kpis.ts</span>
-└── <span class="dir">types/</span>       <span class="hot" data-k="types">kpis.ts</span></div>
-    <div class="col">
-      <button class="btn red" id="arMuda" style="margin-bottom:14px">chegou o login (aula 5)</button>
-      <div class="tip" id="arTip" style="min-height:250px"></div>
-    </div>
-  </div>
-</section>
-
 <!-- CHECKPOINT C -->
-<section class="slide" data-ck="C" data-notes="O C1 é o array de dependências da aula 1, agora num caso real. Se o C2 vier baixo, volta no slide anterior e aperta o botão do login.">
+<section class="slide" data-ck="C" data-notes="O C1 é o array de dependências da aula 1, agora num caso real. Se o C2 vier baixo, volta no slide do lib/api: o token da aula 5 entra no get do cliente.ts.">
   <span class="cp"><span>✓ Checkpoint C</span>Dashboard e arquitetura</span>
   <div class="ckp" style="margin-top:18px">
     <div>
@@ -1125,7 +1096,7 @@ CORS_ALLOWED_ORIGINS = env.list(
 </section>
 
 <!-- EXERCICIO -->
-<section class="slide" data-b="Exercício" data-notes="Enunciado completo em exercicios/aula4.md do template. O número do gabarito não vai pro slide: cada um anota no PR o faturamento de março de 2026 e o ticket médio do 4º trimestre de 2025, e a gente confere. Entrega por PR na branch aula-4, com a declaração de IA.">
+<section class="slide" data-b="Exercício" data-notes="Enunciado completo em exercicios/aula4.md do template. O número do gabarito não vai pro slide: cada um anota no PR o faturamento de março de 2026 e o ticket médio do 4º trimestre de 2025, e a gente confere. Entrega por PR na branch aula-4, com a declaração de IA. Dica pra turma: escrever o services.py inteiro e conferir no Swagger antes de abrir o front.">
   <div class="kick">Exercício · BI da Loja Aurora</div>
   <h2 style="margin-bottom:16px">O dashboard da Aurora</h2>
   <div class="row" style="gap:32px">
@@ -1140,8 +1111,19 @@ CORS_ALLOWED_ORIGINS = env.list(
       <label><input type="checkbox"><span>CORS liberado só pra origem do front, pelo <code>.env</code></span></label>
     </div>
     <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="tree" style="font-size:16px"><span class="dir">bi-aurora/</span>
+├── <span class="dir">backend/</span>
+│   ├── <span class="dir">crm/</span>   models, sincronização
+│   ├── <span class="dir">core/</span>  health check
+│   └── <span class="dir">kpis/</span>  services, serializers,
+│              views, urls      <span class="cm">hoje</span>
+├── <span class="dir">frontend/src/</span>                <span class="cm">hoje</span>
+│   ├── <span class="dir">app/</span>         dashboard/page.tsx
+│   ├── <span class="dir">components/</span>  KpiCard, gráficos
+│   ├── <span class="dir">lib/api/</span>     cliente.ts, kpis.ts
+│   └── <span class="dir">types/</span>       kpis.ts
+└── <span class="dir">docs/aula4/</span>  prints, IA</div>
       <div class="note gold" style="font-size:19px">Entrega: PR <code>aula-4</code> com prints do dashboard (com e sem filtro), do Swagger e da conferência com o gabarito.</div>
-      <div class="card" style="font-size:19px"><div class="lab" style="color:var(--red)">Dica</div><p style="font-size:19px">Escreve o <code>services.py</code> inteiro e confere no Swagger <b>antes</b> de abrir o front.</p></div>
     </div>
   </div>
 </section>
@@ -1391,17 +1373,6 @@ Access-Control-Allow-Origin: *</span>`,l:'"GET /api/kpis/resumo/ HTTP/1.1" <span
  data:['new Date("2026-03-01")','28/02/2026, 21:00','Texto <code>AAAA-MM-DD</code> é lido como meia-noite em <b>UTC</b>. Em São Paulo é dia 28 de fevereiro: o gráfico mostra o mês errado. Formata a partir do texto, ou usa <code>"2026-03-01T00:00"</code>.']};
  seg('fmSeg',k=>{document.getElementById('fmIn').textContent=M[k][0];const o=document.getElementById('fmOut');o.textContent=M[k][1];o.style.color=k==='data'?'var(--bad)':'var(--navy)';document.getElementById('fmTip').innerHTML=`<p style="font-size:21px">${M[k][2]}</p>`},'brl');}
 
-/* árvore preenchida */
-{const T={models:'Os dados que vieram do CRM. A fonte de tudo.',sync:'Traz o CRM pro Supabase. Roda fora de request (aula 3), agendada na aula 8.',health:'Diz se o banco e o CRM respondem. 503 quando algo cai.',
- services:'A conta dos KPIs, escrita uma vez. A view, a exportação e o assistente chamam a mesma função.',views:'Lê o período, chama o serviço, serializa. Documentada com <code>@extend_schema</code>.',
- page:'Guarda o período e os dados. Decide qual estado mostrar.',comp:'Só desenham o que recebem por props.',cliente:'O fetch, o <code>res.ok</code> e o JSON, num lugar só.',kpis:'Uma função por endpoint, e o <code>Number()</code> do Decimal.',types:'O formato de cada resposta.'};
- const MUDA={services:'Recebe o usuário e filtra pelo papel: vendedor só soma os pedidos dele.',cliente:'Pega o token da sessão e manda <code>Authorization: Bearer ...</code> em toda request.'};
- const hs=[...document.querySelectorAll('#arTree .hot')],tip=document.getElementById('arTip'),bt=document.getElementById('arMuda');let modo=false;
- const sel=k=>{modo=false;bt.textContent='chegou o login (aula 5)';hs.forEach(h=>{h.classList.remove('muda');h.classList.toggle('sel',h.dataset.k===k)});tip.innerHTML=`<h3>${hs.find(h=>h.dataset.k===k).textContent}</h3><p style="font-size:22px">${T[k]}</p>`};
- hs.forEach(h=>h.onclick=()=>sel(h.dataset.k));
- bt.onclick=()=>{if(modo){sel('services');return}modo=true;bt.textContent='voltar';hs.forEach(h=>{h.classList.remove('sel');h.classList.toggle('muda',!!MUDA[h.dataset.k])});
-  tip.innerHTML='<h3>Aula 5: dos arquivos de hoje, mudam dois</h3><p style="font-size:20px"><b>services.py</b> · '+MUDA.services+'</p><p style="font-size:20px;margin-top:10px"><b>cliente.ts</b> · '+MUDA.cliente+'</p><p style="font-size:20px;margin-top:10px;color:var(--mut)">Nenhum componente muda. O que entra de novo é a autenticação no DRF, num arquivo próprio.</p>'};
- sel('services');}
 
 /* painel ao vivo dos checkpoints */
 const PAINEL={key:null,iv:null};
