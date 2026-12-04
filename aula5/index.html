@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aula 5: Auth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: aula de laboratório, direta, cada slide é uma coisa só
+IDEA: o terminal e o editor do aluno, projetados no telão
+PICTURE: terminais que digitam, simuladores e quizzes no lugar de bullets
+COLOUR and TYPE: identidade EJEM (marinho, vermelho, dourado, cinza claro), Oswald + Inter + JetBrains Mono
+LAYOUT: palco 16:9 fixo de 1600x900 escalado pra tela, rodapé com bloco e progresso
+*/
+:root{--navy:#0F1B2A;--navy2:#22303F;--red:#A91B2E;--red2:#C8283F;--gold:#C49A4A;--bg:#F1F1F1;--ink:#0F1B2A;--mut:#5B6573;--pink:#F8E5E8;--ok:#1F8A5B;--okbg:#E2F3EA;--bad:#B3261E;--term:#0B1320}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#070b12;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;background:var(--bg)}
+.slide{position:absolute;inset:0;display:none;padding:64px 96px 90px;background:var(--bg)}
+.slide.on{display:flex;flex-direction:column;justify-content:center;animation:in .35s ease}
+.slide>.kick,.slide>.cp{align-self:flex-start}
+@keyframes in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}.f{transition:none!important}}
+.dark{background:linear-gradient(135deg,#0B1522,#26333F);color:#fff}
+.redbg{background:var(--red);color:#fff}
+.kick{font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--red);padding-bottom:10px;position:relative;display:inline-block}
+.kick::after{content:"";position:absolute;left:0;bottom:0;width:56px;height:4px;background:var(--red)}
+.dark .kick{color:var(--gold)}.dark .kick::after{background:var(--gold)}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;margin:0;line-height:1.05}
+h2{font-size:62px;text-transform:uppercase;margin:12px 0 30px;font-weight:700}
+h3{font-size:30px;font-weight:600}
+p,li{font-size:25px;line-height:1.45;margin:0}
+.lead{font-size:28px;color:var(--mut);max-width:1150px}
+.dark .lead{color:#c9d2dc}
+code,.mono{font-family:"JetBrains Mono",monospace}
+p code,li code,td code,.card code,.tip code{background:#e3e5e9;padding:1px 8px;border-radius:6px;font-size:.88em}
+.dark p code,.dark li code{background:#ffffff1f}
+.row{display:flex;gap:32px;align-items:stretch}
+.col{flex:1}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.card{background:#fff;border-radius:16px;padding:28px 30px;box-shadow:0 2px 0 #0000000d,0 10px 30px #0f1b2a12}
+.card.navy{background:var(--navy);color:#fff}.card.red{background:var(--red);color:#fff}.card.gold{background:var(--gold);color:var(--navy)}
+.card .lab{font:700 14px Inter;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-bottom:10px}
+.card h3{margin-bottom:10px}
+.note{background:var(--pink);border-left:8px solid var(--red);border-radius:0 12px 12px 0;padding:20px 28px;font-size:25px;font-weight:600}
+.note.gold{background:#f6eedf;border-color:var(--gold)}
+.note.ok{background:var(--okbg);border-color:var(--ok)}
+.dark .note{background:#ffffff14;color:#fff}
+.badge{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;font:700 22px Inter;flex:none}
+.badge.n{background:var(--navy);color:#fff}.badge.g{background:var(--gold);color:var(--navy)}
+/* fragments */
+.f{opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}
+.f.v{opacity:1;transform:none}
+/* terminal */
+.term{background:var(--term);border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #0006;color:#dfe6ee;font:21px/1.5 "JetBrains Mono",monospace}
+.term .bar{background:#1a2433;padding:10px 16px;display:flex;align-items:center;gap:8px;font:600 14px Inter;color:#8d9aab}
+.term .bar i{width:13px;height:13px;border-radius:50%;background:#ff5f57}.term .bar i:nth-child(2){background:#febc2e}.term .bar i:nth-child(3){background:#28c840;margin-right:10px}
+.term .body{padding:18px 22px;white-space:pre-wrap}
+.cmd .p{color:#6fd39c}.cmd .p.v{color:#e5c07b}
+.cmd .t{color:#fff}
+.cmd .o{display:none;color:#9fb0c3;margin:2px 0 10px}
+.cmd.done .o{display:block}
+.cmd:not(.done) .t::after{content:"";display:inline-block;width:11px;height:22px;background:#fff;vertical-align:-4px;margin-left:2px;animation:blink 1s steps(1) infinite}
+.cmd.v:not(.done) .t::after{display:inline-block}
+.cmd:not(.v) .t::after{display:none}
+@keyframes blink{50%{opacity:0}}
+.cm{color:#6b7a8c}
+.hl{color:#e5c07b}.gr{color:#6fd39c}.rd{color:#ff7b72}.bl{color:#79b8ff}
+/* code */
+pre.code{margin:0;background:var(--term);color:#dfe6ee;border-radius:14px;padding:22px 26px;font:20px/1.55 "JetBrains Mono",monospace;white-space:pre;overflow:hidden}
+.k{color:#ff7b72}.s{color:#e5c07b}.c{color:#6b7a8c}.fn{color:#79b8ff}.n{color:#d2a8ff}
+pre .line{display:block;border-radius:6px;margin:0 -10px;padding:0 10px}
+pre .line.f:not(.v){display:none}
+pre .add{background:#1f8a5b33}
+pre .del{background:#b3261e33;text-decoration:line-through;text-decoration-color:#ff7b72}
+/* quiz */
+.quiz .q{font:600 30px/1.3 Inter;margin-bottom:24px;max-width:1300px}
+.quiz .ops{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.quiz button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:18px 22px;font:500 23px/1.35 Inter;display:flex;gap:16px;align-items:center;transition:.2s}
+.quiz button:hover{border-color:var(--navy)}
+.quiz button b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--navy);color:#fff;flex:none;font-size:20px}
+.quiz button.right{border-color:var(--ok);background:var(--okbg)}.quiz button.right b{background:var(--ok)}
+.quiz button.wrong{border-color:var(--bad);background:#fbe9e7}.quiz button.wrong b{background:var(--bad)}
+.quiz .exp{display:none;margin-top:22px}
+.quiz.done .exp{display:block}
+.quiz.small .q{font-size:25px;margin-bottom:16px}.quiz.small .ops{grid-template-columns:1fr;gap:10px}.quiz.small button{font-size:20px;padding:12px 16px}
+.cp{display:inline-flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:999px;padding:8px 20px 8px 8px;font:600 18px Inter;margin-bottom:6px}
+.cp span{background:var(--gold);color:var(--navy);border-radius:999px;padding:4px 14px;font-weight:700}
+/* buttons */
+.btn{all:unset;cursor:pointer;background:var(--navy);color:#fff;font:600 20px Inter;padding:12px 22px;border-radius:12px;display:inline-flex;align-items:center;gap:10px}
+.btn:hover{background:var(--red)}
+.btn.ghost{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.btn.red{background:var(--red)}.btn.gold{background:var(--gold);color:var(--navy)}
+.btn:focus-visible,.quiz button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+/* footer */
+.foot{position:absolute;left:96px;right:96px;bottom:26px;display:flex;justify-content:space-between;align-items:center;font:600 15px Inter;color:#8a929c;z-index:5;pointer-events:none}
+.foot .nav{pointer-events:auto;display:flex;gap:8px;align-items:center}
+.foot button{all:unset;cursor:pointer;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:#0f1b2a14;font-size:20px;color:inherit}
+.foot button:hover{background:#0f1b2a30}
+.stage[data-th=dark] .foot,.stage[data-th=redbg] .foot{color:#ffffffa0}
+.stage[data-th=dark] .foot button,.stage[data-th=redbg] .foot button{background:#ffffff1c}
+.prog{position:absolute;left:0;bottom:0;height:6px;background:var(--red);transition:width .3s;z-index:6}
+.stage[data-th=redbg] .prog{background:var(--gold)}
+.notes{position:absolute;left:96px;right:96px;bottom:72px;background:#0f1b2aee;color:#fff;border-radius:14px;padding:20px 26px;font:500 21px/1.45 Inter;z-index:7;display:none}
+.notes.on{display:block}
+.notes b{color:var(--gold)}
+/* section divider */
+.sec{display:flex;align-items:center;height:100%;padding:0 0 0 40px}
+.sec .num{font:700 220px Oswald,Impact,sans-serif;line-height:.8;color:#ffffff22;margin-right:40px}
+.sec h1{font-size:120px;text-transform:uppercase}
+.sec .tm{font:600 26px Inter;color:#ffffffc0;margin-top:14px}
+.rail{position:absolute;left:44px;top:60px;bottom:60px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;font:700 14px Inter;letter-spacing:.12em;color:var(--gold)}
+.rail span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.rail i{flex:1;width:2px;background:#ffffff40;margin:16px 0}
+.logo{position:absolute;right:120px;top:50%;transform:translateY(-50%);width:380px}
+/* misc widgets */
+.tree{font:21px/1.5 "JetBrains Mono",monospace;background:#fff;border-radius:14px;padding:22px 26px;white-space:pre;box-shadow:0 10px 30px #0f1b2a12}
+.tree .dir{color:var(--red);font-weight:600}
+.tree .hot{cursor:pointer;border-radius:6px;padding:0 6px;margin:0 -6px}
+.tree .hot:hover,.tree .hot.sel{background:var(--gold);color:var(--navy)}
+.hot2{display:inline-block;cursor:pointer;border-radius:6px;outline:2px dashed #e5c07b88;outline-offset:1px}
+.hot2:hover,.hot2.sel{background:#e5c07b33;outline-style:solid}
+.tip{background:#fff;border-radius:16px;padding:26px 30px;box-shadow:0 10px 30px #0f1b2a12;font-size:24px;line-height:1.45;min-height:170px}
+.tip h3{color:var(--red);margin-bottom:8px}
+.counter{display:flex;align-items:center;gap:18px}
+.counter .val{font:700 64px Oswald,Impact,sans-serif;width:90px;text-align:center;color:var(--red)}
+.counter button{all:unset;cursor:pointer;width:52px;height:52px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 28px Inter}
+.counter button:hover{background:var(--red)}
+.flow{display:flex;align-items:center;gap:14px}
+.flow .st{flex:1;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:16px;text-align:center;font:600 21px Inter;transition:.25s}
+.flow .st small{display:block;font:500 16px Inter;color:var(--mut);margin-top:4px}
+.flow .st.on{border-color:var(--red);background:var(--pink);transform:translateY(-6px)}
+.flow .st.past{border-color:var(--navy)}
+.flow .ar{font:700 30px Inter;color:#b5bcc5}
+.zone{background:#fff;border:3px dashed #c6ccd3;border-radius:16px;padding:18px;min-height:330px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px;transition:.2s}
+.zone.over{border-color:var(--red);background:var(--pink)}
+.zone h3{width:100%;margin-bottom:4px}
+.chip{background:var(--navy);color:#fff;font:600 20px "JetBrains Mono",monospace;padding:10px 16px;border-radius:10px;cursor:grab;user-select:none;border:3px solid transparent}
+.chip.sel{border-color:var(--gold)}
+.chip.right{background:var(--ok)}.chip.wrong{background:var(--bad)}
+.pool{display:flex;flex-wrap:wrap;gap:12px;min-height:60px;margin-bottom:22px}
+.browser{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #0f1b2a22}
+.browser .url{background:#e6e9ee;padding:14px 18px;font:500 22px "JetBrains Mono",monospace;display:flex;gap:12px;align-items:center}
+.browser .url span{background:#fff;border-radius:999px;padding:6px 18px;flex:1}
+.browser .pg{padding:30px;font-size:24px;min-height:300px}
+.log{background:var(--term);color:#9fb0c3;border-radius:14px;padding:16px 20px;font:18px/1.6 "JetBrains Mono",monospace;height:330px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.log .e{color:#6fd39c}.log .r{color:#dfe6ee}.log .x{color:#ff7b72}
+.seg{display:flex;gap:10px;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;font:600 22px "JetBrains Mono",monospace;padding:10px 18px;border-radius:10px;background:#fff;border:3px solid #dde1e6}
+.seg button.on{border-color:var(--red);background:var(--pink)}
+.err{background:#fff;border-top:8px solid var(--bad);border-radius:14px;padding:24px 28px;box-shadow:0 14px 40px #0f1b2a22}
+.err h3{color:var(--bad);font:700 24px Inter;margin-bottom:10px}
+.err pre{margin:0;font:19px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;color:#3a2a2a}
+.big{font:700 96px Oswald,Impact,sans-serif;color:var(--red);line-height:1}
+.stat{font:600 20px Inter;color:var(--mut)}
+table.tb{border-collapse:collapse;width:100%;font-size:23px;background:#fff;border-radius:14px;overflow:hidden}
+.tb td,.tb th{padding:14px 20px;border-bottom:1px solid #e6e9ee;text-align:left}
+.tb th{background:var(--navy);color:#fff;font:600 18px Inter;letter-spacing:.04em;text-transform:uppercase}
+.tb tr.on td{background:var(--pink)}
+.check label{display:flex;gap:16px;align-items:flex-start;font-size:23px;line-height:1.4;padding:12px 0;border-bottom:1px solid #e3e6ea;cursor:pointer}
+.check input{width:26px;height:26px;accent-color:var(--red);margin-top:3px;flex:none}
+.check input:checked+span{color:var(--mut);text-decoration:line-through}
+.tag{display:inline-block;font:700 14px Inter;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:6px;background:var(--navy);color:#fff;margin-right:8px;vertical-align:3px}
+.tag.n{background:#000}.tag.d{background:var(--red)}
+.arch{position:relative;height:420px}
+.arch .nd{position:absolute;width:230px;height:112px;background:#ffffff12;border:3px solid #ffffff30;border-radius:16px;padding:14px 16px;transition:.25s}
+.arch .nd b{display:block;font:600 24px Oswald,Impact,sans-serif;letter-spacing:.02em}
+.arch .nd small{font:500 16px Inter;color:#b9c4cf}
+.arch .nd.on{background:var(--red);border-color:#fff;transform:translateY(-6px);box-shadow:0 12px 30px #0008}
+.arch .nd.ext{border-style:dashed}
+.arch svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.aulas{display:flex;gap:10px;margin-top:8px}
+.aulas button{all:unset;cursor:pointer;font:600 19px Inter;color:#fff;padding:10px 16px;border-radius:10px;background:#ffffff18;border:2px solid #ffffff30}
+.aulas button.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.mem{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:20px}
+.mem div{background:#fff;border-radius:14px;padding:16px 20px;text-align:center;font:600 18px Inter;color:var(--mut)}
+.mem b{display:block;font:700 60px Oswald,Impact,sans-serif;color:var(--navy)}
+.mem div.flash{animation:fl .5s}
+@keyframes fl{from{background:#f6eedf}to{background:#fff}}
+.nest{border:3px solid var(--navy);border-radius:16px;padding:18px 22px;font:600 22px Inter}
+.nest .nest{margin-top:14px;border-color:var(--red)}
+.nest .nest .nest{border-color:var(--gold);background:#fff}
+.hand{font:600 24px Inter;display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:16px 24px;margin-bottom:14px}
+.cpu{height:22px;background:#e3e6ea;border-radius:999px;overflow:hidden;margin:14px 0}
+.cpu i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--bad));transition:width .1s}
+.timer{font:700 120px Oswald,Impact,sans-serif;color:var(--red);text-align:center;line-height:1}
+.qm{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--gold);color:var(--navy);font:700 40px Oswald,Impact,sans-serif;margin-right:18px;vertical-align:middle}
+/* ===== aula 2: widgets novos ===== */
+.mer{position:relative;width:1408px;height:560px}
+.mer svg{position:absolute;inset:0;width:100%;height:100%}
+.mer .ent rect.hd{fill:var(--navy)}
+.mer .ent rect.bd{fill:#fff;stroke:#c6ccd3;stroke-width:2}
+.mer .ent text{font:500 17px "JetBrains Mono",monospace;fill:var(--ink)}
+.mer .ent text.tt{font:700 21px Oswald,Impact,sans-serif;fill:#fff;letter-spacing:.02em}
+.mer .ent text.pk{font-weight:700;fill:var(--red)}
+.mer .ent text.fk{fill:#2A5FA8}
+.mer .ent text.cm{fill:var(--gold);font-weight:700}
+.mer .ent.fato rect.hd{fill:var(--red)}
+.mer .ent.fato rect.bd{stroke:var(--red);stroke-width:3}
+.mer .ed line,.mer .ed path{stroke:var(--navy);stroke-width:3;fill:none}
+.mer .ed .opt{stroke-dasharray:8 6}
+.mer .ed text{font:700 18px Inter;fill:var(--red)}
+.mer .f{transition:opacity .35s}
+.leg{display:flex;gap:26px;font:600 18px Inter;color:var(--mut);margin-top:6px}
+.leg span b{font-family:"JetBrains Mono",monospace}
+/* perguntas x recursos */
+.qlist{display:grid;gap:12px}
+.qlist button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:14px 20px;font:600 22px Inter;transition:.2s}
+.qlist button:hover{border-color:var(--navy)}
+.qlist button.on{border-color:var(--red);background:var(--pink)}
+.res{display:flex;flex-wrap:wrap;gap:12px}
+.res span{font:600 21px "JetBrains Mono",monospace;background:#fff;border:3px solid #dde1e6;border-radius:10px;padding:10px 16px;color:#9aa3ad;transition:.25s}
+.res span.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* json com hotspots */
+.json{background:var(--term);color:#dfe6ee;border-radius:0 0 14px 14px;padding:18px 24px;font:18px/1.5 "JetBrains Mono",monospace;white-space:pre;margin:0}
+.json .k2{color:#79b8ff}.json .s{color:#e5c07b}.json .n{color:#d2a8ff}
+.json .hot2{outline-color:#e5c07b66}
+/* sincronização crm_id */
+.sync{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.sync table{width:100%;border-collapse:collapse;font:500 19px "JetBrains Mono",monospace}
+.sync th{background:var(--navy);color:#fff;font:600 15px Inter;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:10px 14px}
+.sync td{padding:8px 14px;border-bottom:1px solid #eef0f3}
+.sync tr.dup td{background:#fbe9e7;color:var(--bad)}
+.sync tr.upd td{background:#f6eedf}
+.sync tr.new td{animation:fl .6s}
+.sync .wrap{max-height:396px;overflow:hidden}
+/* estrela */
+.star{position:relative;width:1408px;height:520px}
+.star svg{position:absolute;inset:0;width:100%;height:100%}
+.star svg line{stroke:#c6ccd3;stroke-width:4;transition:.25s}
+.star svg line.on{stroke:var(--red);stroke-width:6}
+.star .nd{position:absolute;width:250px;background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:12px 16px;text-align:center;transition:.25s;transform:translate(-50%,-50%)}
+.star .nd b{display:block;font:700 26px Oswald,Impact,sans-serif}
+.star .nd small{font:500 16px "JetBrains Mono",monospace;color:var(--mut)}
+.star .nd.on{border-color:var(--red);background:var(--pink);transform:translate(-50%,-56%)}
+.star .nd.fato{background:var(--red);border-color:var(--red);color:#fff;width:300px}
+.star .nd.fato small{color:#ffd9de}
+/* menu do supabase */
+.sbm{background:#1c1c1c;border-radius:14px;padding:16px;display:grid;gap:6px;align-content:start}
+.sbm button{all:unset;cursor:pointer;color:#bbb;font:500 21px Inter;padding:12px 16px;border-radius:8px;display:flex;gap:12px;align-items:center}
+.sbm button:hover{background:#2a2a2a;color:#fff}
+.sbm button.on{background:#2a2a2a;color:#3ECF8E}
+.sbm .ttl{color:#3ECF8E;font:700 18px Inter;letter-spacing:.06em;text-transform:uppercase;padding:6px 16px 12px}
+/* simulador RLS */
+.rls{display:grid;grid-template-columns:430px 1fr;gap:30px}
+.ctl{display:grid;gap:16px;align-content:start}
+.ctl .lb{font:700 14px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.ctl .seg button{font-size:18px;padding:8px 14px}
+.rows{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.rows table{width:100%;border-collapse:collapse;font:500 19px "JetBrains Mono",monospace}
+.rows th{background:var(--navy);color:#fff;font:600 15px Inter;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:10px 14px}
+.rows td{padding:8px 14px;border-bottom:1px solid #eef0f3}
+.rows .vazio{padding:30px;text-align:center;font:600 24px "JetBrains Mono",monospace;color:var(--mut)}
+.verdict{border-radius:12px;padding:14px 20px;font:700 22px Inter;margin-top:14px}
+.verdict.bad{background:#fbe9e7;color:var(--bad)}
+.verdict.ok{background:var(--okbg);color:var(--ok)}
+.verdict.neu{background:#e9edf2;color:var(--navy)}
+.curl{background:var(--term);color:#dfe6ee;border-radius:14px;padding:14px 20px;font:16px/1.5 "JetBrains Mono",monospace;white-space:pre;margin-bottom:14px}
+/* checkpoint da ficha */
+.ckp{display:grid;grid-template-columns:1fr 560px;gap:40px;align-items:start}
+.code-big{font:700 56px "JetBrains Mono",monospace;letter-spacing:.12em;color:var(--red);line-height:1;margin:4px 0 22px}
+.ckp h3.lib{font-size:44px;margin:8px 0 6px}
+.items{display:grid;gap:10px}
+.items div{background:#fff;border-radius:12px;padding:12px 18px;font:500 21px Inter;display:flex;gap:14px;align-items:center}
+.items div b{font:700 18px "JetBrains Mono",monospace;color:var(--red);flex:none}
+.painel{background:#fff;border-radius:16px;padding:22px 26px;box-shadow:0 10px 30px #0f1b2a12;min-height:420px}
+.painel .tp{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.painel .tp h3{font-size:26px}
+.painel .n{font:700 64px Oswald,Impact,sans-serif;color:var(--navy);line-height:1}
+.painel .bar{margin:12px 0}
+.painel .bar .l{display:flex;justify-content:space-between;font:600 18px Inter;margin-bottom:5px}
+.painel .bar .t{height:20px;background:#e9edf2;border-radius:999px;overflow:hidden}
+.painel .bar .t i{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .5s}
+.painel .bar.mid .t i{background:var(--gold)}
+.painel .bar.low .t i{background:var(--bad)}
+.painel .msg{font:500 17px Inter;color:var(--mut);margin-top:10px}
+.qr{background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 30px #0f1b2a12;display:grid;place-items:center}
+.qr img{width:300px;height:300px;image-rendering:pixelated}
+.url-big{font:700 30px "JetBrains Mono",monospace;color:var(--navy);word-break:break-all}
+
+/* ===== aula 3: widgets novos ===== */
+.sc{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.sc button{all:unset;cursor:pointer;text-align:center;font:700 40px "JetBrains Mono",monospace;padding:16px 0;border-radius:14px;background:#fff;border:3px solid #dde1e6;transition:.2s}
+.sc button.c2{color:var(--ok)}.sc button.c4{color:#9a7429}.sc button.c5{color:var(--bad)}
+.sc button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.sc button:focus-visible,.seg button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.log .w{color:#e5c07b}
+.mem b{font-size:52px}
+.json .bad{color:#ff7b72}.json .ok2{color:#6fd39c}
+#dupT tr.can td{background:var(--okbg)}
+#dupT tr.gem td{background:#f6eedf}
+
+
+/* ===== aula 4: widgets novos ===== */
+.sw{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;overflow:hidden}
+.sw .hd{background:#1b1b1b;color:#fff;padding:12px 18px;font:600 18px Inter;display:flex;justify-content:space-between;align-items:center}
+.sw .hd span{font:600 14px Inter;color:#85ea2d}
+.sw .op{display:flex;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid #eef0f3;font:500 19px "JetBrains Mono",monospace}
+.sw .op i{font:700 14px Inter;font-style:normal;color:#fff;background:#61affe;border-radius:6px;padding:4px 10px}
+.sw .bd{padding:14px 18px;font:500 17px/1.5 "JetBrains Mono",monospace;min-height:190px}
+.sw .bd .lb{font:700 13px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:6px 0 4px}
+.sw .bd .wn{color:#9a7429}
+.sw .bd .cd{display:inline-block;font:700 15px Inter;border-radius:6px;padding:2px 8px;margin-right:8px;background:#e9edf2}
+.sw .bd .cd.ok{background:var(--okbg);color:var(--ok)}.sw .bd .cd.bad{background:#fbe9e7;color:var(--bad)}
+.rd{background:#fff;border-radius:14px;box-shadow:0 10px 30px #0f1b2a12;display:grid;grid-template-columns:200px 1fr;overflow:hidden;min-height:300px}
+.rd .nav{background:#fafafa;border-right:1px solid #eef0f3;padding:14px;font:500 16px Inter;display:grid;gap:8px;align-content:start;color:var(--mut)}
+.rd .nav b{color:var(--ink)}
+.rd .ct{padding:18px 22px;font-size:19px}
+.grp{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grp table{width:100%;border-collapse:collapse;font:500 18px "JetBrains Mono",monospace;background:#fff;border-radius:12px;overflow:hidden}
+.grp th{background:var(--navy);color:#fff;font:600 14px Inter;letter-spacing:.04em;text-transform:uppercase;text-align:left;padding:9px 12px}
+.grp td{padding:7px 12px;border-bottom:1px solid #eef0f3;transition:.25s}
+.grp tr.g1 td{background:#e7eef8}.grp tr.g2 td{background:#f6eedf}.grp tr.g3 td{background:#f3e6f4}
+.grp tr.x td{color:#b5bcc5;text-decoration:line-through}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 6px 20px #0f1b2a10;border-top:5px solid var(--red)}
+.kpi .lb{font:700 13px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.kpi .vl{font:700 34px Oswald,Impact,sans-serif;margin-top:4px;color:var(--navy)}
+.kpi .vl.sk{color:transparent;background:linear-gradient(90deg,#e9edf2,#f5f6f8,#e9edf2);background-size:200% 100%;border-radius:8px;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.dash{background:#f7f8fa;border-radius:16px;padding:18px 20px;box-shadow:0 10px 30px #0f1b2a12}
+.dash .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.dash .top h3{font-size:26px}
+.chart{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 6px 20px #0f1b2a10}
+.chart .tt{font:700 13px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+.chart svg{display:block;width:100%}
+.state{display:grid;place-items:center;text-align:center;min-height:180px;border-radius:14px;font:600 22px Inter;padding:20px}
+.state.erro{background:#fbe9e7;color:var(--bad)}.state.vazio{background:#e9edf2;color:var(--navy)}
+.cons{background:#242424;color:#e6e6e6;border-radius:0 0 14px 14px;font:16px/1.55 "JetBrains Mono",monospace;padding:12px 16px;min-height:120px;white-space:pre-wrap}
+.cons .er{color:#ff8a80;background:#3b1e1e;display:block;padding:4px 8px;border-radius:6px;margin:3px 0}
+.cons .okc{color:#9be7b4}
+.dv{display:flex;gap:6px;background:#e6e9ee;padding:8px 10px 0}
+.dv span{font:600 14px Inter;color:#5b6573;padding:6px 12px;border-radius:8px 8px 0 0}
+.dv span.on{background:#242424;color:#fff}
+.files{font:20px/1.55 "JetBrains Mono",monospace;background:#fff;border-radius:14px;padding:18px 22px;white-space:pre;box-shadow:0 10px 30px #0f1b2a12}
+.files .dir{color:var(--red);font-weight:600}
+.files .hot{cursor:pointer;border-radius:6px;padding:0 6px;margin:0 -6px;transition:.2s}
+.files .hot:hover,.files .hot.sel{background:var(--gold);color:var(--navy)}
+.files .hot.muda{background:var(--red);color:#fff}
+.vars{display:grid;gap:10px}
+.vars button{all:unset;cursor:pointer;background:#fff;border:3px solid #dde1e6;border-radius:12px;padding:12px 16px;font:600 19px "JetBrains Mono",monospace;transition:.2s}
+.vars button.on{border-color:var(--red);background:var(--pink)}
+.fmt{display:grid;grid-template-columns:1fr;gap:6px;justify-items:stretch}
+.fmt .in{background:var(--term);color:#e5c07b;border-radius:12px;padding:14px 18px;font:600 22px "JetBrains Mono",monospace;white-space:nowrap}
+.fmt .out{background:#fff;border-radius:12px;padding:14px 18px;font:700 26px Inter;color:var(--navy);box-shadow:0 6px 20px #0f1b2a10}
+.fmt .ar{font:700 26px Inter;color:#b5bcc5;text-align:center;line-height:1}
+.layer{display:grid;gap:12px}
+.layer div{background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:12px 18px;font:600 21px Inter;display:flex;justify-content:space-between;align-items:center;transition:.25s}
+.layer div small{font:500 16px "JetBrains Mono",monospace;color:var(--mut)}
+.layer div.on{border-color:var(--red);background:var(--pink)}
+.layer div.src{background:var(--navy);color:#fff;border-color:var(--navy)}
+.layer div.src small{color:#c9d2dc}
+.callers{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ===== aula 5: widgets novos ===== */
+.actors{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.actors div{background:#fff;border:3px solid #dde1e6;border-radius:14px;padding:14px 16px;text-align:center;font:600 21px Inter;transition:.25s}
+.actors div small{display:block;font:500 15px Inter;color:var(--mut);margin-top:4px}
+.actors div.on{border-color:var(--red);background:var(--pink);transform:translateY(-6px)}
+.actors div.nx{border-color:var(--navy)}
+.stepn{font:700 15px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin-bottom:6px}
+.jwt{background:var(--term);border-radius:14px;padding:18px 22px;font:600 19px/1.5 "JetBrains Mono",monospace;word-break:break-all;color:#dfe6ee}
+.jwt span{cursor:pointer;border-radius:4px;transition:.2s}
+.jwt .jh{color:#ff7b72}.jwt .jp{color:#d2a8ff}.jwt .js{color:#79b8ff}
+.jwt span.sel{background:#ffffff22;outline:2px solid currentColor;outline-offset:1px}
+.jwt span.dim{opacity:.35}
+.uid3{display:grid;gap:14px}
+.uid3 .u{background:#fff;border-radius:14px;padding:14px 20px;box-shadow:0 6px 20px #0f1b2a10;display:grid;grid-template-columns:270px 1fr;align-items:center;gap:16px;border-left:6px solid var(--navy)}
+.uid3 .u b{font:600 20px Inter}
+.uid3 .u small{display:block;font:500 15px Inter;color:var(--mut)}
+.uid3 .u code{font:600 19px "JetBrains Mono",monospace;background:none;padding:0;color:var(--ink)}
+.uid3 .u code i{font-style:normal;transition:.25s;border-radius:4px}
+.uid3.on .u code i{background:var(--gold);color:var(--navy)}
+.uid3.on .u{border-left-color:var(--gold)}
+.mini{background:#f7f8fa;border-radius:16px;padding:16px 18px;box-shadow:0 10px 30px #0f1b2a12}
+.mini .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font:600 19px Inter}
+.mini .who{font:600 16px Inter;background:#fff;border-radius:999px;padding:6px 14px;color:var(--navy)}
+.net{background:#242424;color:#e6e6e6;border-radius:0 0 14px 14px;font:16px/1.7 "JetBrains Mono",monospace;padding:10px 16px;min-height:110px}
+.net .s2{color:#9be7b4}.net .s4{color:#ff8a80}
+.check.sm label{font-size:21px;padding:9px 0}
+.diff .line.add::before{content:"+ ";color:#6fd39c}
+.curl .x5{color:#ff7b72}
+
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+<!-- CAPA -->
+<section class="slide" style="padding:0" data-b="Abertura">
+  <div style="position:absolute;inset:0 auto 0 0;width:640px;background:linear-gradient(160deg,#0B1522,#2B3846)">
+    <svg viewBox="0 0 200 220" style="position:absolute;left:120px;top:250px;width:400px" aria-label="Logo EJEM"><g fill="#A91B2E"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+  </div>
+  <div style="position:absolute;left:740px;right:90px;top:270px">
+    <div class="kick">Trilha de aprofundamento · Tecnologia EJEM</div>
+    <h1 style="font-size:110px;color:var(--red);margin-top:26px;text-transform:uppercase">Aula 5</h1>
+    <h1 style="font-size:88px;text-transform:uppercase">Auth</h1>
+    <div style="height:4px;background:var(--gold);margin:30px 0 24px;width:100%"></div>
+    <p style="font-size:30px;font-weight:600">Login com Google, e cada um vê só o que é seu</p>
+    <p style="font-size:22px;color:var(--mut);margin-top:12px">Use → e ← pra navegar · F tela cheia · N notas</p>
+  </div>
+</section>
+
+<!-- ROTEIRO -->
+<section class="slide" data-notes="Aula densa: quatro blocos em 40 minutos e a ficha é curta (4 perguntas). Antes de começar: acorda a API do CRM, deixa o backend de referência rodando com os dados, e confere que o login Google do projeto de demonstração funciona (as duas contas de teste, gestor e vendedor, cadastradas como test users no Google). Se estourar o tempo, o bloco 4 (Storage) vai pro exercício.">
+  <div class="kick">Hoje</div>
+  <h2>Como vai ser</h2>
+  <div class="row" style="gap:60px">
+    <div class="col" style="flex:1.3">
+      <div style="display:grid;gap:14px">
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">1</span>OAuth: entrar sem senha</span><span class="stat">10 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">2</span>Login com Google no Next</span><span class="stat">8 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge" style="margin-right:18px">3</span>O UID e o papel no DRF</span><span class="stat">12 min</span></div>
+        <div class="hand" style="margin:0"><span><span class="badge n" style="margin-right:18px">4</span>Storage e RLS fechado</span><span class="stat">10 min</span></div>
+        <div class="hand" style="margin:0;background:var(--navy);color:#fff"><span><span class="badge g" style="margin-right:18px">5</span>Exercício: o BI com login e papéis</span><span class="stat" style="color:#c9d2dc">o resto</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <h3 style="margin-bottom:22px">Legenda</h3>
+      <div style="display:grid;gap:20px">
+        <div class="row" style="gap:18px;align-items:center"><span class="badge n mono">$</span><p>Faz junto no seu PC</p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge g">?</span><p>Pergunta pra turma: <b>responde antes</b></p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge">!</span><p>Demo que <b>quebra de propósito</b></p></div>
+        <div class="row" style="gap:18px;align-items:center"><span class="badge" style="background:var(--ok)">✓</span><p>Checkpoint: <b>bloco novo na ficha</b></p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FICHA -->
+<section class="slide" data-notes="Mesmo nome e mesmo código das aulas anteriores. Hoje a ficha é curta: um bloco grande depois do bloco 3 e uma pergunta depois do Storage.">
+  <div class="kick">Ficha da aula</div>
+  <h2>Abre no celular ou no PC</h2>
+  <div class="row" style="gap:50px;align-items:center">
+    <div class="col">
+      <div class="url-big" id="fichaUrl" style="font-size:40px;background:#fff;border-radius:16px;padding:24px 30px;box-shadow:0 10px 30px #0f1b2a12"></div>
+      <div style="display:grid;gap:16px;margin-top:30px">
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">1</span><p>Entra com o <b>mesmo nome e código</b> das outras aulas</p></div>
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">2</span><p>Cada bloco <b>abre sozinho</b> no checkpoint. Não abriu? Tem um código no slide</p></div>
+        <div class="row" style="gap:16px;align-items:center"><span class="badge n">3</span><p><b>Enviar</b> grava e corrige. Só dá pra reenviar se você <b>mudou</b> alguma resposta</p></div>
+      </div>
+      <div class="note gold" style="margin-top:26px;font-size:22px">A aberta é lida por uma IA, que mostra o trecho da sua resposta que ela usou pra decidir. Quem avalia de verdade sou eu.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ONDE PARAMOS -->
+<section class="slide" data-notes="Abre o dashboard da aula 4 e pergunta: quem consegue ver isso? Qualquer um que tiver a URL. E o Bruno, vendedor, vê o faturamento da empresa inteira e o ranking com o nome dos colegas. A diretoria pediu na aula 2 que o vendedor visse só as próprias vendas. Hoje isso sai, e a promessa da aula 3 (duas portas, duas trancas) se cumpre.">
+  <div class="kick">Onde a gente parou</div>
+  <h2>O dashboard está aberto</h2>
+  <div class="flow">
+    <div class="st past">Supabase<small>dados · RLS sem policy</small></div><div class="ar">→</div>
+    <div class="st past">DRF<small>KPIs · aula 4</small></div><div class="ar">→</div>
+    <div class="st past">Dashboard<small>Next · aula 4</small></div><div class="ar">→</div>
+    <div class="st on">Quem é você?<small>login · hoje</small></div><div class="ar">→</div>
+    <div class="st on">O que pode ver?<small>papel · hoje</small></div>
+  </div>
+  <div class="g2" style="margin-top:34px">
+    <div class="card"><div class="lab" style="color:var(--mut)">A aula 4 deixou</div><p style="font-size:22px">Endpoints de KPI em <code>kpis/services.py</code> · <code>lib/api/cliente.ts</code> como única saída pro DRF · dashboard com filtro. <b>Qualquer um</b> com a URL vê tudo.</p></div>
+    <div class="card navy"><div class="lab" style="color:var(--gold)">Hoje sai</div><p style="font-size:22px;color:#dfe6ee">Login com Google · DRF lendo o token · <b>gestor vê tudo, vendedor vê o seu</b> · CSV num bucket privado · policies em todas as tabelas</p></div>
+  </div>
+  <div class="note f" style="margin-top:26px">Hoje o Bruno, vendedor, abre o dashboard e vê o <b>faturamento da empresa inteira</b> e quanto cada colega vendeu.</div>
+</section>
+
+<!-- DIVIDER 1 -->
+<section class="slide redbg" data-b="OAuth · 10 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">01</div><div><h1>OAuth</h1><div class="tm">10 min · entrar sem o BI guardar senha de ninguém</div></div></div>
+  <svg class="logo" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- O PROBLEMA -->
+<section class="slide" data-notes="Pergunta pra turma: quem aqui usa a mesma senha em mais de um lugar? Se o BI da Aurora guardar senha, ele vira mais um lugar de onde ela pode vazar, e a EJEM vira responsável por isso. Com o login do Google, quem guarda a senha é o Google, com verificação em duas etapas e tudo. O BI só recebe um aviso confiável de quem é a pessoa.">
+  <div class="kick"><span class="qm" style="width:44px;height:44px;font-size:28px;margin-right:12px">?</span>Quem reusa senha?</div>
+  <h2 style="margin-bottom:26px">O BI não quer guardar senha</h2>
+  <div class="g2">
+    <div class="card"><div class="lab" style="color:var(--bad)">Login próprio, com senha</div>
+      <div style="display:grid;gap:10px;margin-top:6px">
+        <p style="font-size:22px">· Guardar o hash da senha e torcer pra não vazar</p>
+        <p style="font-size:22px">· Tela de "esqueci a senha", e-mail de recuperação</p>
+        <p style="font-size:22px">· Bloquear quem tenta mil senhas</p>
+        <p style="font-size:22px">· A pessoa reusa a senha do banco dela aqui</p>
+      </div></div>
+    <div class="card navy"><div class="lab" style="color:var(--gold)">Entrar com Google</div>
+      <div style="display:grid;gap:10px;margin-top:6px">
+        <p style="font-size:22px;color:#dfe6ee">· A senha fica <b>no Google</b>, com duas etapas</p>
+        <p style="font-size:22px;color:#dfe6ee">· O BI recebe um <b>aviso assinado</b>: "é a Ana"</p>
+        <p style="font-size:22px;color:#dfe6ee">· Saiu da empresa? Desliga a conta no Google</p>
+        <p style="font-size:22px;color:#dfe6ee">· Nada de senha na tabela <code style="background:#ffffff1f">profiles</code></p>
+      </div></div>
+  </div>
+  <div class="note gold f" style="margin-top:26px">OAuth é o protocolo que deixa um site <b>confiar no login de outro</b>, sem nunca ver a senha.</div>
+</section>
+
+<!-- OS PAPEIS -->
+<section class="slide" data-notes="Quatro personagens. Clica em cada um. O importante: o Supabase está no meio. O Next não fala com o Google direto: ele pede pro Supabase, que fala com o Google e devolve uma sessão. É por isso que a gente configura o Google DENTRO do Supabase.">
+  <div class="kick">Quem participa</div>
+  <h2 style="margin-bottom:24px">Quatro personagens</h2>
+  <div class="actors" id="paAct">
+    <div data-k="u">Usuário<small>Ana, no navegador</small></div>
+    <div data-k="a">Aplicação<small>o BI · Next :3000</small></div>
+    <div data-k="s">Supabase Auth<small>intermediário</small></div>
+    <div data-k="g">Google<small>provedor de identidade</small></div>
+  </div>
+  <div class="tip" id="paTip" style="margin-top:24px;min-height:190px"></div>
+</section>
+
+<!-- FLUXO OAUTH -->
+<section class="slide" data-notes="Clica em próximo e lê a barra de endereço com a turma. Repara que o navegador passeia por três sites. O code que volta na URL é de uso único e vale pouco tempo: quem troca ele pela sessão é a rota de callback do Next. Os passos 4 e 5 são os dois redirects que precisam estar cadastrados (próximo slide).">
+  <div class="kick">O fluxo · clica em próximo</div>
+  <h2 style="margin-bottom:18px">Entrar com Google, passo a passo</h2>
+  <div class="actors" id="ofAct" style="margin-bottom:18px">
+    <div data-k="u">Usuário</div><div data-k="a">Next :3000</div><div data-k="s">Supabase Auth</div><div data-k="g">Google</div>
+  </div>
+  <div class="browser"><div class="url" style="font-size:19px"><span id="ofUrl"></span></div><div class="pg" style="min-height:190px;padding:22px 28px"><div class="stepn" id="ofN"></div><div id="ofTx" style="font-size:24px"></div></div></div>
+  <div class="row" style="gap:12px;margin-top:16px;align-items:center"><button class="btn ghost" id="ofPrev">‹ anterior</button><button class="btn" id="ofNext">próximo ›</button><span class="stat" id="ofCnt" style="margin-left:10px"></span></div>
+</section>
+
+<!-- REDIRECT CADASTRADO -->
+<section class="slide" data-notes="São duas listas, e todo mundo esquece uma. No Google Cloud: o endereço de callback DO SUPABASE. No Supabase: o endereço de callback DO NEXT. Clica nos quatro. O último é o porquê: se qualquer redirect fosse aceito, um site de ataque mandaria o link de login com redirectTo apontando pra ele, e o code iria parar lá. Na aula 8 a URL da Vercel entra nas duas listas, senão o login quebra em produção.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>Redirect URL</div>
+  <h2 style="margin-bottom:18px">O endereço precisa estar na lista</h2>
+  <div class="seg" id="rdSeg" style="margin-bottom:18px"><button data-k="ok">tudo cadastrado</button><button data-k="goo">falta no Google</button><button data-k="sb">falta no Supabase</button><button data-k="evil">redirectTo de outro site</button></div>
+  <div class="row" style="gap:26px">
+    <div style="flex:1.15"><div class="browser"><div class="url" style="font-size:17px"><span id="rdUrl"></span></div><div class="pg" id="rdPg" style="min-height:220px;padding:22px 26px;font-size:22px"></div></div></div>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+      <div class="card" style="padding:18px 22px"><div class="lab" style="color:var(--red)">Google Cloud · redirect URI</div><p style="font-size:18px"><code>https://SEU-PROJETO.supabase.co/auth/v1/callback</code></p></div>
+      <div class="card" style="padding:18px 22px"><div class="lab" style="color:var(--red)">Supabase · Redirect URLs</div><p style="font-size:18px"><code>http://localhost:3000/auth/callback</code></p></div>
+      <div class="verdict neu" id="rdVer" style="font-size:20px;margin:0"></div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ AUTENTICACAO x AUTORIZACAO -->
+<section class="slide" data-notes="Deixa votar antes de clicar. O chute mais comum é o B: a pessoa entrou com o e-mail da empresa, então é vendedora. O Google só garante quem ela é. O que ela pode ver é decisão do BI, e quem decide é o gestor da Aurora, no Profile. Autenticação é quem você é; autorização é o que você pode fazer.">
+  <div class="kick"><span class="qm" style="width:44px;height:44px;font-size:28px;margin-right:12px">?</span>Responde antes</div>
+  <div class="quiz" data-ok="a" style="margin-top:20px">
+    <div class="q">A Carla clicou em "Entrar com Google" no BI pela primeira vez e o login deu certo. O que o BI sabe sobre ela agora?</div>
+    <div class="ops">
+      <button data-k="a"><b>A</b><span>Quem ela é, mas ainda não o que ela pode ver no dashboard</span></button>
+      <button data-k="b"><b>B</b><span>Quem ela é e que ela é vendedora, pelo e-mail da empresa</span></button>
+      <button data-k="c"><b>C</b><span>Que ela pode ver tudo, já que o Google confirmou a conta</span></button>
+      <button data-k="d"><b>D</b><span>A senha do Google dela, guardada pra ela não digitar de novo</span></button>
+    </div>
+    <div class="exp note ok"><b>Autenticação</b> é quem você é: o Google garante. <b>Autorização</b> é o que você pode ver: no BI é o <b>papel</b>, que o gestor atribui. Até lá, a Carla está logada e não vê nada.</div>
+  </div>
+</section>
+
+<!-- DIVIDER 2 -->
+<section class="slide redbg" data-b="Login no Next · 8 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">02</div><div><h1>Login no Next</h1><div class="tm">8 min · um botão, uma rota de callback, uma sessão</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- CONFIGURAR PROVIDER -->
+<section class="slide" data-notes="Faz ao vivo, devagar, no seu projeto Supabase. No Google Cloud: projeto novo, Google Auth Platform, público External, e as contas de teste (com o app em modo de teste, só quem está na lista entra: cadastra as duas contas que você vai usar no exercício). Depois cria o cliente OAuth do tipo Web. O redirect URI é o que o próprio Supabase mostra no painel do provider Google: copia de lá. Volta pro Supabase, cola o client ID e o secret, e cadastra a URL de callback do Next.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Faz junto</div>
+  <h2 style="margin-bottom:22px">Ligar o Google no Supabase</h2>
+  <div class="g2" style="gap:26px">
+    <div class="card"><div class="lab" style="color:var(--red)">1 · Google Cloud Console</div>
+      <div style="display:grid;gap:10px;margin-top:4px">
+        <p style="font-size:20px">Google Auth Platform → público <b>External</b></p>
+        <p style="font-size:20px"><b>Test users</b>: as contas que vão entrar</p>
+        <p style="font-size:20px">Clients → <b>Web application</b></p>
+        <p style="font-size:20px">Origem: <code>http://localhost:3000</code></p>
+        <p style="font-size:20px">Redirect URI: o <b>callback do Supabase</b></p>
+        <p style="font-size:20px">Copia o <b>client ID</b> e o <b>client secret</b></p>
+      </div></div>
+    <div class="card"><div class="lab" style="color:var(--red)">2 · Supabase · Authentication</div>
+      <div style="display:grid;gap:10px;margin-top:4px">
+        <p style="font-size:20px">Sign In / Providers → <b>Google</b> → ligar</p>
+        <p style="font-size:20px">Cola o client ID e o client secret</p>
+        <p style="font-size:20px">Copia daqui o <b>Callback URL</b> pro Google</p>
+        <p style="font-size:20px">URL Configuration → Site URL: <code>http://localhost:3000</code></p>
+        <p style="font-size:20px">Redirect URLs: <code>http://localhost:3000/auth/callback</code></p>
+      </div></div>
+  </div>
+  <div class="note gold f" style="margin-top:22px;font-size:21px">App em modo de teste: <b>só quem está em Test users</b> consegue entrar. O client secret fica no Supabase, nunca no front.</div>
+</section>
+
+<!-- INSTALAR -->
+<section class="slide" data-notes="Duas bibliotecas: o supabase-js é o client, e o @supabase/ssr guarda a sessão em cookie em vez do localStorage, o que deixa a rota de callback (que roda no servidor) ler o que o navegador começou. A publishable key pode ir num NEXT_PUBLIC_: ela é pública e respeita o RLS (aula 2). A secret, nunca (aula 4). Reinicia o npm run dev depois de mexer no .env.local.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Faz junto</div>
+  <h2 style="margin-bottom:22px">O client do Supabase no front</h2>
+  <div class="row" style="gap:26px">
+    <div style="flex:1.2;display:grid;gap:14px;align-content:start">
+      <div class="term" style="font-size:18px"><div class="bar"><i></i><i></i><i></i>frontend</div><div class="body"><div class="f cmd"><span class="p">$</span> <span class="t" data-t="npm install @supabase/supabase-js @supabase/ssr"></span><div class="o">added 14 packages ...</div></div></div></div>
+<pre class="code" style="font-size:17px"><span class="c"># frontend/.env.local</span>
+NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<span class="hl">sb_publishable_...</span></pre>
+<pre class="code f" style="font-size:16px"><span class="c">// src/lib/supabase/cliente.ts</span>
+<span class="k">import</span> { createBrowserClient } <span class="k">from</span> <span class="s">"@supabase/ssr"</span>;
+
+<span class="k">export const</span> SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+<span class="k">export const</span> SB_CHAVE =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+<span class="k">export const</span> <span class="fn">criarSupabase</span> = () =&gt;
+  createBrowserClient(SB_URL, SB_CHAVE);</pre>
+    </div>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card f" style="border-left:6px solid var(--ok)"><div class="lab" style="color:var(--ok)">publishable no NEXT_PUBLIC_</div><p style="font-size:20px">Pode: é pública e <b>respeita o RLS</b> (aula 2).</p></div>
+      <div class="card f" style="border-left:6px solid var(--bad)"><div class="lab" style="color:var(--bad)">secret</div><p style="font-size:20px">Nunca no front (aula 4). Hoje ela entra no <code>.env</code> do <b>back</b>, pro Storage.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">@supabase/ssr</div><p style="font-size:20px">Sessão em <b>cookie</b>: a rota de callback, que roda no servidor, consegue ler.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOGIN + CALLBACK -->
+<section class="slide" data-notes="Escreve com a turma. A página de login só tem o botão: signInWithOAuth manda o navegador pro Google, com o redirectTo dizendo pra onde voltar. A rota de callback é um Route Handler (roda no servidor): pega o code da URL e troca pela sessão, que fica nos cookies. Deu certo, vai pro dashboard. O sair é uma linha: signOut e volta pro login. Testa ao vivo e mostra os cookies sb-... no DevTools.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Live coding</div>
+  <h2 style="margin-bottom:16px">Botão e rota de callback</h2>
+  <div class="row" style="gap:20px">
+<pre class="code" style="flex:.95;font-size:15.5px"><span class="c">// src/app/login/page.tsx</span>
+<span class="s">"use client"</span>;
+<span class="k">import</span> { criarSupabase } <span class="k">from</span> <span class="s">"@/lib/supabase/cliente"</span>;
+
+<span class="k">export default function</span> <span class="fn">Login</span>() {
+  <span class="k">async function</span> <span class="fn">entrar</span>() {
+    <span class="k">await</span> criarSupabase().auth.<span class="hl">signInWithOAuth</span>({
+      provider: <span class="s">"google"</span>,
+      options: {
+        redirectTo: `${location.origin}<span class="s">/auth/callback</span>`,
+      },
+    });
+  }
+  <span class="k">return</span> &lt;button onClick={entrar}&gt;
+    Entrar com Google&lt;/button&gt;;
+}
+
+<span class="c">// sair, em qualquer componente</span>
+<span class="k">await</span> criarSupabase().auth.signOut();
+router.push(<span class="s">"/login"</span>);</pre>
+<pre class="code" style="flex:1.1;font-size:15.5px"><span class="c">// src/app/auth/callback/route.ts  (+ imports)</span>
+<span class="k">export async function</span> <span class="fn">GET</span>(request: Request) {
+  <span class="k">const</span> { searchParams, origin } = <span class="k">new</span> URL(request.url);
+  <span class="k">const</span> code = searchParams.get(<span class="s">"code"</span>);
+  <span class="k">if</span> (code) {
+    <span class="k">const</span> jar = <span class="k">await</span> cookies();
+    <span class="k">const</span> supabase = createServerClient(SB_URL, SB_CHAVE, {
+      cookies: {
+        getAll: () =&gt; jar.getAll(),
+        setAll: (lista) =&gt; lista.forEach((c) =&gt;
+          jar.set(c.name, c.value, c.options)),
+      },
+    });
+    <span class="k">const</span> { error } =
+      <span class="k">await</span> supabase.auth.<span class="hl">exchangeCodeForSession(code)</span>;
+    <span class="k">if</span> (!error)
+      <span class="k">return</span> NextResponse.redirect(`${origin}<span class="s">/dashboard</span>`);
+  }
+  <span class="k">return</span> NextResponse.redirect(`${origin}<span class="s">/login?erro=1</span>`);
+}</pre>
+  </div>
+</section>
+
+<!-- A SESSAO -->
+<section class="slide" data-notes="Clica nos campos. O que interessa pro DRF é o access_token: é ele que vai no header. Ele vence em uma hora; o refresh_token pede outro sem o usuário fazer nada (o supabase-js faz isso sozinho). E o user.id é o UID: guarda esse nome, ele é o assunto do próximo bloco.">
+  <div class="kick">Logou. E agora?</div>
+  <h2 style="margin-bottom:18px">A sessão</h2>
+  <div class="row" style="gap:28px">
+    <div style="flex:1.2">
+      <div class="browser"><div class="url" style="font-size:17px"><span>const { data } = await criarSupabase().auth.getSession()</span></div>
+<pre class="json" id="seJson" style="border-radius:0;font-size:18px">data.session = {
+  <span class="hot2" data-k="at"><span class="k2">"access_token"</span>: <span class="s">"eyJhbGciOiJFUzI1NiIs..."</span></span>,
+  <span class="hot2" data-k="rt"><span class="k2">"refresh_token"</span>: <span class="s">"v7mq2x..."</span></span>,
+  <span class="hot2" data-k="ex"><span class="k2">"expires_in"</span>: <span class="n">3600</span></span>,
+  <span class="k2">"user"</span>: {
+    <span class="hot2" data-k="id"><span class="k2">"id"</span>: <span class="s">"8f14e45f-ceea-4e6b-9c3a-2d1f0b7a5c11"</span></span>,
+    <span class="k2">"email"</span>: <span class="s">"ana.gestora@gmail.com"</span>,
+    <span class="hot2" data-k="md"><span class="k2">"user_metadata"</span>: { <span class="k2">"full_name"</span>: <span class="s">"Ana Lima"</span> }</span>
+  }
+}</pre></div>
+    </div>
+    <div class="col"><div class="tip" id="seTip" style="min-height:300px"></div></div>
+  </div>
+</section>
+
+<!-- DIVIDER 3 -->
+<section class="slide redbg" data-b="UID e papel · 12 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">03</div><div><h1>UID e papel</h1><div class="tm">12 min · o DRF descobre quem é e filtra pelo papel</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- JWT -->
+<section class="slide" data-notes="O access_token é um JWT. Clica nas três partes. Header e payload são só base64: qualquer um lê, é só colar no jwt.io (faz isso ao vivo com o token da sua sessão). O que impede alguém de mexer é a assinatura: o Supabase assina com uma chave privada que só ele tem, e qualquer um confere com a chave pública. Não é segredo, é carimbo.">
+  <div class="kick">O access_token por dentro</div>
+  <h2 style="margin-bottom:18px">JWT: três partes, um ponto entre elas</h2>
+  <div class="jwt" id="jwTok"></div>
+  <div class="row" style="gap:26px;margin-top:18px">
+<pre class="json" id="jwOut" style="flex:1.1;border-radius:14px;font-size:18px;min-height:270px"></pre>
+    <div class="tip col" id="jwTip" style="min-height:270px"></div>
+  </div>
+</section>
+
+<!-- JWT ADULTERADO -->
+<section class="slide" data-notes="Clica nos quatro. O payload editado é o ataque óbvio: o Bruno abre o DevTools, decodifica o token, troca o sub pelo da Ana e manda. A assinatura não bate e o DRF devolve 401. O vencido também é 401: o supabase-js renova sozinho com o refresh_token, então na prática a pessoa nem percebe. Esse é o motivo da pergunta aberta da ficha.">
+  <div class="kick"><span class="badge" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">!</span>E se alguém mexer?</div>
+  <h2 style="margin-bottom:18px">O DRF confere antes de acreditar</h2>
+  <div class="seg" id="tkSeg" style="margin-bottom:18px"><button data-k="ok">token do login</button><button data-k="ed">payload editado</button><button data-k="ve">token vencido</button><button data-k="sem">sem token</button></div>
+  <div class="row" style="gap:24px">
+    <div style="flex:1.1"><div class="curl" id="tkReq" style="font-size:17px;min-height:120px"></div>
+      <div class="browser"><div class="url" style="font-size:16px">resposta do DRF</div><pre class="json" id="tkRes" style="border-radius:0;font-size:17px;min-height:110px"></pre></div></div>
+    <div class="col"><div class="verdict neu" id="tkVer" style="margin:0;font-size:21px"></div></div>
+  </div>
+</section>
+
+<!-- UID EM 3 LUGARES -->
+<section class="slide" data-notes="Dinâmica: cada um abre o próprio projeto e acha o UID nos três lugares. No token: cola no jwt.io, campo sub. No Supabase: Authentication, Users, coluna UID. Na tabela profiles: depois do primeiro acesso ao DRF, a linha nasce com esse id. E o auth.uid() das policies da aula 2 devolve exatamente esse valor. É o fio que costura Auth, banco e API.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Acha o seu</div>
+  <h2 style="margin-bottom:22px">O UID é o fio que liga tudo</h2>
+  <div class="uid3" id="uidBox">
+    <div class="u"><div><b>Token</b><small>campo <code style="font-size:15px">sub</code> do payload</small></div><code><i>8f14e45f-ceea-4e6b-9c3a-2d1f0b7a5c11</i></code></div>
+    <div class="u"><div><b>Supabase Auth</b><small><code style="font-size:15px">auth.users.id</code> · Authentication → Users</small></div><code><i>8f14e45f-ceea-4e6b-9c3a-2d1f0b7a5c11</i></code></div>
+    <div class="u"><div><b>Banco do BI</b><small><code style="font-size:15px">profiles.id</code> · nasce no 1º acesso</small></div><code><i>8f14e45f-ceea-4e6b-9c3a-2d1f0b7a5c11</i></code></div>
+    <div class="u"><div><b>Policies</b><small><code style="font-size:15px">auth.uid()</code> · aula 2</small></div><code><i>8f14e45f-ceea-4e6b-9c3a-2d1f0b7a5c11</i></code></div>
+  </div>
+  <div class="row" style="gap:16px;margin-top:20px;align-items:center"><button class="btn" id="uidBt">destacar o mesmo valor</button><p class="f" style="font-size:22px">Por isso o <code>Profile.id</code> <b>não</b> tem <code>default=uuid4</code>: ele vem do Auth.</p></div>
+</section>
+
+<!-- ARQUITETURA (ANTES) -->
+<section class="slide" data-notes="Antes de codar, onde cada peça mora. Clica nos arquivos. No back, dois arquivos novos no core (quem é e o que pode) e uma mudança no kpis/services.py. No front, a pasta lib/supabase e duas rotas; o cliente.ts muda em poucas linhas, como prometido na aula 4. O app relatorios é o bloco 4.">
+  <div class="kick">Antes de codar: o que muda</div>
+  <h2 style="margin-bottom:22px">Arquivos novos e alterados</h2>
+  <div class="row" style="gap:30px">
+    <div class="files" id="arTree" style="flex:1.1;font-size:19px"><span class="dir">backend/</span>
+├── <span class="dir">core/</span>
+│   ├── <span class="hot" data-k="aut">autenticacao.py</span>  <span class="cm">novo · quem é</span>
+│   └── <span class="hot" data-k="per">permissoes.py</span>    <span class="cm">novo · o que pode</span>
+├── <span class="dir">kpis/</span>  <span class="hot" data-k="svc">services.py</span>     <span class="cm">muda · filtro</span>
+└── <span class="dir">relatorios/</span>  <span class="hot" data-k="rel">CSV + Storage</span> <span class="cm">bloco 4</span>
+<span class="dir">frontend/src/</span>
+├── <span class="dir">lib/supabase/</span> <span class="hot" data-k="sbc">cliente.ts</span>    <span class="cm">novo</span>
+├── <span class="dir">app/</span> <span class="hot" data-k="rot">login/ · auth/callback/</span> <span class="cm">novo</span>
+└── <span class="dir">lib/api/</span> <span class="hot muda" data-k="api">cliente.ts</span>        <span class="cm">muda · token</span></div>
+    <div class="col"><div class="tip" id="arTip" style="min-height:280px"></div></div>
+  </div>
+</section>
+
+<!-- FRONT: TOKEN NO GET -->
+<section class="slide" data-notes="A promessa da aula 4: o token entra no get e em mais lugar nenhum. Três linhas novas: pega a sessão, tira o access_token, manda no header Authorization com o prefixo Bearer. O erro agora carrega o status, porque a tela trata diferente: 401 é sem sessão (vai pro login), 403 é logado sem papel (tela de aguardando liberação). Nenhum componente mudou.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>lib/api/cliente.ts</div>
+  <h2 style="margin-bottom:18px">O token entra num lugar só</h2>
+  <div class="row" style="gap:24px">
+<pre class="code diff" style="flex:1.3;font-size:16px"><span class="line add"><span class="k">export class</span> <span class="fn">ErroApi</span> <span class="k">extends</span> Error {</span><span class="line add">  constructor(<span class="k">public</span> status: number) { super(`API ${status}`); }</span><span class="line add">}</span>
+<span class="k">export async function</span> <span class="fn">get</span>&lt;T&gt;(
+  caminho: string,
+  params: Record&lt;string, string&gt; = {},
+): Promise&lt;T&gt; {
+  <span class="k">const</span> url = <span class="k">new</span> URL(caminho, BASE);
+  url.search = <span class="k">new</span> URLSearchParams(params).toString();
+<span class="line add">  <span class="k">const</span> { data } = <span class="k">await</span> criarSupabase().auth.getSession();</span><span class="line add">  <span class="k">const</span> token = data.session?.access_token;</span><span class="line add">  <span class="k">const</span> res = <span class="k">await</span> fetch(url, { headers: token</span><span class="line add">    ? { Authorization: `<span class="hl">Bearer ${token}</span>` } : {} });</span><span class="line del">  <span class="k">const</span> res = <span class="k">await</span> fetch(url);</span>  <span class="k">if</span> (!res.ok) <span class="k">throw new</span> <span class="hl">ErroApi(res.status)</span>;
+  <span class="k">return</span> res.json();
+}</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+      <div class="card f" style="border-left:6px solid var(--red)"><div class="lab" style="color:var(--red)">401 · sem sessão</div><p style="font-size:19px">Não logou ou o token não vale: a tela manda pro <code>/login</code>.</p></div>
+      <div class="card f" style="border-left:6px solid var(--gold)"><div class="lab" style="color:#8a6a1f">403 · sem papel</div><p style="font-size:19px">Logou, mas o gestor ainda não liberou: tela de <b>aguardando liberação</b>.</p></div>
+      <div class="note ok f" style="font-size:20px">Nenhum componente mudou. É por isso que o <code>fetch</code> morava num lugar só.</div>
+    </div>
+  </div>
+</section>
+
+<!-- AUTHENTICATION CLASS -->
+<section class="slide" data-notes="A peça central. O DRF chama authenticate em toda request. Sem header, devolve None: anônimo, e a permissão decide. Com header, busca a chave pública no JWKS do projeto (o PyJWKClient guarda em cache), confere assinatura, expiração, audiência e emissor, tudo no jwt.decode. Passou, pega o sub e cria o Profile no primeiro acesso, sem papel. O authenticate_header faz o DRF responder 401 em vez de 403 quando não tem token. Precisa do pyjwt com o extra crypto, por causa do ES256. Confere em Project Settings, JWT Keys, que a chave atual é ECC (P-256).">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>core/autenticacao.py</div>
+  <h2 style="margin-bottom:16px">Quem é: a authentication class</h2>
+  <div class="row" style="gap:22px">
+<pre class="code" style="flex:1.45;font-size:15px">EMISSOR = f<span class="s">"{settings.SUPABASE_URL}/auth/v1"</span>
+JWKS = jwt.PyJWKClient(f<span class="s">"{EMISSOR}/.well-known/jwks.json"</span>)
+
+<span class="k">class</span> <span class="fn">SupabaseJWTAuthentication</span>(BaseAuthentication):
+    <span class="k">def</span> <span class="fn">authenticate</span>(self, request):
+        cab = request.headers.get(<span class="s">"Authorization"</span>, <span class="s">""</span>)
+        <span class="k">if not</span> cab.startswith(<span class="s">"Bearer "</span>):
+            <span class="k">return None</span>                     <span class="c"># anônimo</span>
+        token = cab.removeprefix(<span class="s">"Bearer "</span>)
+        <span class="k">try</span>:
+            chave = JWKS.get_signing_key_from_jwt(token).key
+            dados = <span class="hl">jwt.decode</span>(token, chave,
+                algorithms=[<span class="s">"ES256"</span>, <span class="s">"RS256"</span>],
+                audience=<span class="s">"authenticated"</span>, issuer=EMISSOR)
+        <span class="k">except</span> jwt.PyJWTError:
+            <span class="k">raise</span> AuthenticationFailed(<span class="s">"Token inválido ou vencido."</span>)
+        nome = dados.get(<span class="s">"user_metadata"</span>, {}).get(<span class="s">"full_name"</span>, <span class="s">""</span>)
+        profile, _ = Profile.objects.<span class="hl">get_or_create</span>(
+            id=dados[<span class="s">"sub"</span>], defaults={<span class="s">"nome"</span>: nome})
+        <span class="k">return</span> (profile, dados)              <span class="c"># request.user</span>
+
+    <span class="k">def</span> <span class="fn">authenticate_header</span>(self, request):
+        <span class="k">return</span> <span class="s">"Bearer"</span>                    <span class="c"># 401, não 403</span></pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+      <div class="term f" style="font-size:16px"><div class="bar"><i></i><i></i><i></i>backend</div><div class="body"><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t='pip install "pyjwt[crypto]"'></span><div class="o"></div></div></div></div>
+      <div class="card f" style="border-left:6px solid var(--red)"><div class="lab" style="color:var(--red)">JWKS</div><p style="font-size:18px">Chave <b>pública</b> do projeto. Nenhum segredo de JWT no back.</p></div>
+      <div class="card f" style="border-left:6px solid var(--gold)"><div class="lab" style="color:#8a6a1f">Profile no 1º acesso</div><p style="font-size:18px"><code>papel</code> nulo: logado, mas sem acesso até o gestor liberar.</p></div>
+<pre class="code f" style="font-size:14.5px"><span class="c"># crm/models.py · Profile</span>
+papel = models.CharField(max_length=<span class="n">10</span>,
+    choices=PAPEIS, <span class="hl">null=True</span>, blank=<span class="k">True</span>)
+<span class="k">@property</span>
+<span class="k">def</span> <span class="fn">is_authenticated</span>(self): <span class="k">return True</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- PERMISSOES -->
+<section class="slide" data-notes="Authentication diz quem é; permission diz se pode. TemPapel vira o padrão de todo endpoint: gestor passa, vendedor passa se estiver ligado a um Vendedor do CRM, o resto toma 403 com a mensagem. SoGestor vai só no ranking. O health check continua aberto: o Render (aula 8) chama sem token. Atribuir papel é pelo Django admin, no exercício.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>core/permissoes.py</div>
+  <h2 style="margin-bottom:16px">O que pode: as permissions</h2>
+  <div class="row" style="gap:22px">
+<pre class="code" style="flex:1.25;font-size:16px"><span class="k">class</span> <span class="fn">TemPapel</span>(BasePermission):
+    message = <span class="s">"Aguardando liberação do gestor."</span>
+
+    <span class="k">def</span> <span class="fn">has_permission</span>(self, request, view):
+        papel = getattr(request.user, <span class="s">"papel"</span>, <span class="k">None</span>)
+        <span class="k">if</span> papel == <span class="s">"gestor"</span>:
+            <span class="k">return True</span>
+        <span class="k">return</span> (papel == <span class="s">"vendedor"</span>
+                <span class="k">and</span> request.user.vendedor_id <span class="k">is not None</span>)
+
+<span class="k">class</span> <span class="fn">SoGestor</span>(BasePermission):
+    message = <span class="s">"Só o gestor vê o ranking."</span>
+
+    <span class="k">def</span> <span class="fn">has_permission</span>(self, request, view):
+        <span class="k">return</span> getattr(request.user, <span class="s">"papel"</span>, <span class="k">None</span>) == <span class="s">"gestor"</span></pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+<pre class="code f" style="font-size:15px"><span class="c"># config/settings.py</span>
+REST_FRAMEWORK = {
+    ...,
+    <span class="s">"DEFAULT_AUTHENTICATION_CLASSES"</span>: [
+        <span class="s">"core.autenticacao.SupabaseJWTAuthentication"</span>],
+    <span class="s">"DEFAULT_PERMISSION_CLASSES"</span>: [
+        <span class="s">"core.permissoes.TemPapel"</span>],
+}</pre>
+<pre class="code f" style="font-size:15px"><span class="k">class</span> <span class="fn">RankingView</span>(APIView):
+    permission_classes = [<span class="hl">SoGestor</span>]
+
+<span class="k">class</span> <span class="fn">HealthView</span>(APIView):        <span class="c"># aberto</span>
+    authentication_classes = []
+    permission_classes = [AllowAny]</pre>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ PRIMEIRO ACESSO -->
+<section class="slide" data-notes="Deixa votar. O chute mais comum é o 401, porque a pessoa pensa em erro de login. Mas o token é válido: a authentication class aceitou e criou o Profile. Quem barra é a permission, com 403. O D é o erro de quem esquece que papel nulo não é vendedor: o filtro devolveria vazio, mas a TemPapel nem deixa chegar lá.">
+  <div class="kick"><span class="qm" style="width:44px;height:44px;font-size:28px;margin-right:12px">?</span>Responde antes</div>
+  <div class="quiz" data-ok="b" style="margin-top:20px">
+    <div class="q">A Carla acabou de entrar com Google pela primeira vez. O front chama <code>/api/kpis/resumo/</code> com o token dela. O que o DRF devolve?</div>
+    <div class="ops">
+      <button data-k="a"><b>A</b><span>200, com os números da empresa inteira, como o gestor vê</span></button>
+      <button data-k="b"><b>B</b><span>403, "aguardando liberação", porque o papel está nulo</span></button>
+      <button data-k="c"><b>C</b><span>401, "token inválido", porque ela ainda não tem Profile</span></button>
+      <button data-k="d"><b>D</b><span>200, com tudo zerado, porque ela não tem vendedor ligado</span></button>
+    </div>
+    <div class="exp note ok">O token é válido: a authentication class aceita e <b>cria o Profile</b> sem papel. Quem barra é a <b>permission</b>, com 403. 401 é só pra token ausente ou que não vale.</div>
+  </div>
+</section>
+
+<!-- FILTRO NA CAMADA DE SERVICO -->
+<section class="slide" data-notes="O filtro por papel mora numa função, do_papel, e entra nos dois pontos de partida das contas: _itens_pagos e o queryset de pedidos do resumo. Repara que é nega por padrão: quem não é gestor é filtrado pelo vendedor dele, e se não tiver vendedor, vem vazio. As views só passam o request.user. Na exportação (bloco 4) e no assistente (aula 7) o filtro vem de graça, porque eles chamam as mesmas funções. É a pergunta A3 da ficha.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>kpis/services.py</div>
+  <h2 style="margin-bottom:16px">O filtro entra num lugar só</h2>
+  <div class="row" style="gap:22px">
+<pre class="code diff" style="flex:1.3;font-size:16px"><span class="line add"><span class="k">def</span> <span class="fn">do_papel</span>(qs, profile, campo):</span><span class="line add">    <span class="k">if</span> profile.papel == <span class="s">"gestor"</span>:</span><span class="line add">        <span class="k">return</span> qs                          <span class="c"># vê tudo</span></span><span class="line add">    <span class="k">return</span> qs.filter(**{campo: profile.vendedor})</span>
+<span class="k">def</span> <span class="fn">_itens_pagos</span>(<span class="hl">profile</span>, inicio, fim):
+    qs = ItemPedido.objects.filter(
+        pedido__status=<span class="s">"pago"</span>,
+        pedido__data__range=(inicio, fim))
+<span class="line add">    <span class="k">return</span> do_papel(qs, profile, <span class="s">"pedido__vendedor"</span>)</span>
+<span class="k">def</span> <span class="fn">resumo</span>(<span class="hl">profile</span>, inicio, fim):
+<span class="line add">    ped = do_papel(Pedido.objects.filter(</span><span class="line add">        data__range=(inicio, fim)), profile, <span class="s">"vendedor"</span>)</span>    ...</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+<pre class="code f" style="font-size:15.5px"><span class="c"># kpis/views.py</span>
+dados = services.resumo(<span class="hl">request.user</span>, inicio, fim)</pre>
+      <div class="card f" style="border-left:6px solid var(--red)"><div class="lab" style="color:var(--red)">Nega por padrão</div><p style="font-size:19px">Quem não é gestor é filtrado. Sem vendedor ligado, vem <b>vazio</b>.</p></div>
+      <div class="card f" style="border-left:6px solid var(--gold)"><div class="lab" style="color:#8a6a1f">Herança de graça</div><p style="font-size:19px">View, <b>exportação</b> e <b>assistente</b> chamam as mesmas funções: o filtro vem junto.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--mut)">Endpoints de pedido</div><p style="font-size:19px">O <code>get_queryset</code> do <code>PedidoViewSet</code> usa o mesmo <code>do_papel</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO GESTOR x VENDEDOR -->
+<section class="slide" data-notes="Demo real: duas janelas lado a lado, uma anônima, logado como gestor numa e vendedor na outra. Depois mostra o simulador. Repara no ranking: pro vendedor, o card some e a aba Network mostra o 403. Os números são de exemplo.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Demo lado a lado</div>
+  <h2 style="margin-bottom:16px">Um dashboard, dois papéis</h2>
+  <div class="seg" id="gvSeg" style="margin-bottom:16px"><button data-k="g">Ana · gestor</button><button data-k="v">Bruno · vendedor</button><button data-k="n">Carla · sem papel</button><button data-k="x">sem login</button></div>
+  <div class="row" style="gap:22px">
+    <div class="mini" style="flex:1.45" id="gvDash"></div>
+    <div class="col"><div class="browser"><div class="dv"><span>Console</span><span class="on">Network</span></div><div class="net" id="gvNet"></div></div><p class="stat" style="margin-top:8px">números de exemplo, não do gabarito</p></div>
+  </div>
+</section>
+
+<!-- CHECKPOINT A -->
+<section class="slide" data-ck="A" data-notes="É a pausa da aula densa: uns 4 minutos, por causa da aberta. Se o A1 vier baixo, volta no slide do UID em três lugares. Se o A2 vier baixo, volta no slide do token adulterado. Se o A3 vier baixo, volta no slide do do_papel.">
+  <span class="cp"><span>✓ Checkpoint A</span>Quem é e o que pode</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <h3 class="lib">Bloco A na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
+      <div class="code-big">UD5A</div>
+      <div class="items">
+        <div><b>A1</b>O UID: em quais lugares ele aparece?</div>
+        <div><b>A2</b>Por que validar o token em vez de confiar no front (aberta)</div>
+        <div><b>A3</b>Por que o filtro fica na camada de serviço</div>
+      </div>
+    </div>
+    <div class="painel" data-painel="A"></div>
+  </div>
+</section>
+
+<!-- DIVIDER 4 -->
+<section class="slide redbg" data-b="Storage e RLS · 10 min">
+  <div class="rail"><span>EJEM</span><i></i><span>TECNOLOGIA</span></div>
+  <div class="sec"><div class="num">04</div><div><h1>Storage e RLS</h1><div class="tm">10 min · relatório num bucket privado e as duas portas trancadas</div></div></div>
+  <svg class="logo" style="display:none" viewBox="0 0 200 220" aria-hidden="true"><g fill="#26313d"><path d="M0 0H62L78 38H0Z"/><path d="M78 38H150A19 19 0 0 1 150 76H94Z"/><path d="M36 76H94L110 114H36Z"/><path d="M110 114H128A19 19 0 0 1 128 152H126Z"/><path d="M0 152H126L142 190H0Z"/><path d="M142 190H160A15 15 0 0 1 160 220H155Z"/></g></svg>
+</section>
+
+<!-- BUCKET PUBLICO x PRIVADO -->
+<section class="slide" data-notes="Se o tempo estourou, este bloco vai pro exercício: mostra só este slide e o das duas portas. Clica nos quatro. Bucket público é pra logo, foto de produto: qualquer um com a URL baixa, pra sempre. Relatório de vendas é privado. A signed URL é um link com prazo: quem tiver o link baixa até vencer, por isso o prazo é curto (5 minutos). O DRF só gera o link depois de conferir que o relatório é da pessoa.">
+  <div class="kick">Supabase Storage</div>
+  <h2 style="margin-bottom:18px">Bucket público ou privado?</h2>
+  <div class="seg" id="bkSeg" style="margin-bottom:18px"><button data-k="pub">bucket público</button><button data-k="priv">privado · URL direta</button><button data-k="sig">privado · signed URL</button><button data-k="venc">signed URL vencida</button></div>
+  <div class="row" style="gap:26px">
+    <div style="flex:1.2"><div class="browser"><div class="url" style="font-size:15px"><span id="bkUrl"></span></div><div class="pg" id="bkPg" style="min-height:210px;padding:22px 26px;font-size:22px"></div></div></div>
+    <div class="col"><div class="verdict neu" id="bkVer" style="margin:0;font-size:21px"></div></div>
+  </div>
+</section>
+
+<!-- FLUXO DA EXPORTACAO -->
+<section class="slide" data-notes="Passa pelos passos. O ponto 2 é o que fecha com o bloco 3: o CSV usa faturamento_mensal(profile, ...), então o vendedor exporta só as vendas dele sem ninguém lembrar disso. O caminho começa com o UID: é o que a policy do Storage vai usar. Quem sobe o arquivo é o DRF, com a secret key, que só existe no .env do back.">
+  <div class="kick">O caminho de um relatório</div>
+  <h2 style="margin-bottom:24px">Exportar CSV</h2>
+  <div class="flow">
+    <div class="st f">Botão<small>POST /api/relatorios/</small></div><div class="ar">→</div>
+    <div class="st f">services<small>faturamento_mensal(profile)</small></div><div class="ar">→</div>
+    <div class="st f">CSV no bucket<small>relatorios/{uid}/...</small></div><div class="ar">→</div>
+    <div class="st f">Histórico<small>RelatorioExportado</small></div><div class="ar">→</div>
+    <div class="st f">Download<small>signed URL · 5 min</small></div>
+  </div>
+  <div class="g3" style="margin-top:30px">
+    <div class="card f"><div class="lab" style="color:var(--red)">Filtro de graça</div><p style="font-size:20px">O CSV sai da <b>mesma função</b> dos KPIs: o vendedor exporta só o dele.</p></div>
+    <div class="card f"><div class="lab" style="color:var(--red)">Pasta = UID</div><p style="font-size:20px"><code>{uid}/2026-12-04-143210-mensal.csv</code>: a policy do Storage olha a pasta.</p></div>
+    <div class="card f"><div class="lab" style="color:var(--red)">Secret no back</div><p style="font-size:20px">Quem sobe é o DRF, com a <b>secret key</b> do <code>.env</code>. O front só recebe o link.</p></div>
+  </div>
+</section>
+
+<!-- CODIGO DO STORAGE -->
+<section class="slide" data-notes="Escreve o upload e o link. A API do Storage é HTTP comum: um POST com o arquivo pra subir e um POST no /object/sign pra gerar o link, com a secret key no header apikey. O ponto e vírgula e o utf-8-sig são pro Excel em português abrir certo. O signedURL volta relativo: soma com a base do Storage. Antes de criar: Storage, New bucket, relatorios, com Public desligado.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>relatorios/services.py</div>
+  <h2 style="margin-bottom:16px">Subir o CSV e gerar o link</h2>
+  <div class="row" style="gap:22px">
+<pre class="code" style="flex:1.5;font-size:15px">STORAGE = f<span class="s">"{settings.SUPABASE_URL}/storage/v1"</span>
+CHAVE = {<span class="s">"apikey"</span>: settings.SUPABASE_SECRET_KEY}     <span class="c"># só no back</span>
+
+<span class="k">def</span> <span class="fn">exportar_mensal</span>(profile, inicio, fim):
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=<span class="s">";"</span>)
+    w.writerow([<span class="s">"mes"</span>, <span class="s">"faturamento"</span>])
+    <span class="k">for</span> m <span class="k">in</span> kpis.<span class="hl">faturamento_mensal(profile, inicio, fim)</span>:
+        w.writerow([f<span class="s">"{m['mes']:%Y-%m}"</span>, m[<span class="s">"total"</span>]])
+    caminho = f<span class="s">"<span class="hl">{profile.id}</span>/{timezone.now():%Y-%m-%d-%H%M%S}-mensal.csv"</span>
+    r = requests.post(f<span class="s">"{STORAGE}/object/relatorios/{caminho}"</span>,
+        headers={**CHAVE, <span class="s">"Content-Type"</span>: <span class="s">"text/csv"</span>},
+        data=buf.getvalue().encode(<span class="s">"utf-8-sig"</span>), timeout=<span class="n">10</span>)
+    r.raise_for_status()
+    <span class="k">return</span> RelatorioExportado.objects.create(profile=profile,
+        tipo=<span class="s">"mensal"</span>, storage_path=caminho,
+        filtros={<span class="s">"inicio"</span>: str(inicio), <span class="s">"fim"</span>: str(fim)})
+
+<span class="k">def</span> <span class="fn">link_assinado</span>(rel, segundos=<span class="n">300</span>):
+    r = requests.post(f<span class="s">"{STORAGE}/<span class="hl">object/sign</span>/relatorios/{rel.storage_path}"</span>,
+        headers=CHAVE, json={<span class="s">"expiresIn"</span>: segundos}, timeout=<span class="n">10</span>)
+    r.raise_for_status()
+    <span class="k">return</span> STORAGE + r.json()[<span class="s">"signedURL"</span>]</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+<pre class="code f" style="font-size:14.5px"><span class="c"># relatorios/views.py</span>
+<span class="k">class</span> <span class="fn">DownloadView</span>(APIView):
+    <span class="k">def</span> <span class="fn">get</span>(self, request, pk):
+        rel = get_object_or_404(
+            RelatorioExportado, pk=pk,
+            <span class="hl">profile=request.user</span>)
+        <span class="k">return</span> Response(
+            {<span class="s">"url"</span>: link_assinado(rel)})</pre>
+      <div class="card f" style="border-left:6px solid var(--red)"><div class="lab" style="color:var(--red)">Relatório de outro</div><p style="font-size:18px">Não é seu? <b>404</b>. O link nem chega a ser gerado.</p></div>
+      <div class="card f"><div class="lab" style="color:var(--mut)">backend/.env</div><p style="font-size:18px"><code>SUPABASE_URL</code> e <code>SUPABASE_SECRET_KEY</code></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- POLICY DO STORAGE -->
+<section class="slide" data-notes="O DRF usa a secret key, que passa por cima do RLS: quem garante a regra no DRF é o get_object_or_404 com profile. A policy em storage.objects é a segunda tranca: protege quem tentar baixar direto pela API do Supabase, com a publishable key e o token de login. storage.foldername quebra o caminho em pastas; a primeira tem que ser o UID de quem pede. Roda no SQL Editor.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>SQL Editor</div>
+  <h2 style="margin-bottom:20px">Cada um lê a própria pasta</h2>
+  <div class="row" style="gap:28px">
+<pre class="code" style="flex:1.3;font-size:18px"><span class="k">create policy</span> <span class="s">"usuário lê os próprios relatórios"</span>
+<span class="k">on</span> storage.objects <span class="k">for select</span>
+<span class="k">to</span> authenticated
+<span class="k">using</span> (
+  bucket_id = <span class="s">'relatorios'</span>
+  <span class="k">and</span> (<span class="hl">storage.foldername(name)</span>)[<span class="n">1</span>]
+      = <span class="hl">auth.uid()</span>::text
+);</pre>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="card f"><div class="lab" style="color:var(--red)">foldername</div><p style="font-size:20px"><code>'8f14.../2026-12-04-mensal.csv'</code> vira <code>{'8f14...'}</code>. O <code>[1]</code> é a primeira pasta.</p></div>
+      <div class="card f" style="border-left:6px solid var(--gold)"><div class="lab" style="color:#8a6a1f">Por que, se o DRF já confere?</div><p style="font-size:20px">O DRF usa a secret e <b>passa por cima</b>. A policy tranca a <b>outra porta</b>: a API do Supabase.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- RUNSQL -->
+<section class="slide" data-notes="Fecha o ciclo da aula 2. As tabelas protótipo morreram na aula 3 e levaram as policies junto; as funções papel_atual e vendedor_atual ficaram. Agora as policies voltam numa migration, então quem clonar o projeto ganha as policies com um migrate. RunSQL com o SQL de ida e o de volta. Cuidado: o banco de teste do Django não tem auth.uid(), então essa migration quebra testes num Postgres local; fica pra em casa.">
+  <div class="kick"><span class="badge n mono" style="width:30px;height:30px;font-size:16px;margin-right:10px;vertical-align:middle">$</span>Migration</div>
+  <h2 style="margin-bottom:16px">As policies da aula 2 voltam</h2>
+  <div class="row" style="gap:22px">
+<pre class="code" style="flex:1.5;font-size:14.5px"><span class="c"># relatorios/migrations/0002_policies_por_papel.py</span>
+IDA = <span class="s">"""
+alter table relatorios_exportados enable row level security;
+
+create policy "gestor vê todos, vendedor vê os seus" on pedidos
+  for select to authenticated
+  using (papel_atual() = 'gestor' or vendedor_id = vendedor_atual());
+
+create policy "itens seguem o pedido" on itens_pedido
+  for select to authenticated
+  using (exists (select 1 from pedidos p where p.id = pedido_id));
+
+create policy "cada um lê o próprio profile" on profiles
+  for select to authenticated using (id = auth.uid());
+
+create policy "cada um lê os próprios relatórios" on relatorios_exportados
+  for select to authenticated using (profile_id = auth.uid());
+"""</span>
+VOLTA = <span class="s">"""drop policy ... ;"""</span>   <span class="c"># uma por policy</span>
+
+<span class="k">class</span> <span class="fn">Migration</span>(migrations.Migration):
+    dependencies = [(<span class="s">"relatorios"</span>, <span class="s">"0001_initial"</span>)]
+    operations = [migrations.<span class="hl">RunSQL(IDA, VOLTA)</span>]</pre>
+    <div class="col" style="display:grid;gap:12px;align-content:start">
+      <div class="term f" style="font-size:15px"><div class="bar"><i></i><i></i><i></i>backend</div><div class="body"><div class="f cmd"><span class="p v">(.venv) $</span> <span class="t" data-t="python manage.py makemigrations relatorios --empty --name policies_por_papel"></span><div class="o"></div></div></div></div>
+      <div class="card f"><div class="lab" style="color:var(--red)">Funções da aula 2</div><p style="font-size:18px"><code>papel_atual()</code> e <code>vendedor_atual()</code> sobreviveram ao drop da aula 3.</p></div>
+      <div class="card f" style="border-left:6px solid var(--ok)"><div class="lab" style="color:var(--ok)">Security Advisor</div><p style="font-size:18px">Depois do <code>migrate</code>: <b>sem alerta</b> de RLS.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DUAS PORTAS -->
+<section class="slide dark" data-notes="Fecha a promessa da aula 3. Porta 1: alguém pega a publishable key no JavaScript do site (ela é pública) e chama a API do Supabase direto. RLS com policy por papel: vê só o que o papel deixa. Porta 2: o DRF, que entra como postgres e passa por cima do RLS: a tranca é o token conferido e o filtro por papel na camada de serviço. Uma não substitui a outra. Agora sim dá pra pensar em produção (aula 8).">
+  <div class="kick">A promessa da aula 3</div>
+  <h2>Duas portas, duas trancas</h2>
+  <div class="g2">
+    <div class="card navy f" style="background:#ffffff12"><div class="lab" style="color:var(--gold)">Porta 1 · API do Supabase</div><h3>Trancada por papel</h3><p style="font-size:22px;color:#c9d2dc">Publishable key + token de login. O <b>RLS com policies</b> deixa o gestor ver tudo e o vendedor ver o seu.</p></div>
+    <div class="card navy f" style="background:#ffffff12"><div class="lab" style="color:var(--gold)">Porta 2 · API do BI (DRF)</div><h3>Trancada por papel</h3><p style="font-size:22px;color:#c9d2dc">Entra como <code style="background:#ffffff1f">postgres</code> e ignora o RLS. A tranca é o <b>token conferido</b> + <code style="background:#ffffff1f">do_papel</code> nos KPIs.</p></div>
+  </div>
+  <div class="note f" style="margin-top:26px">Esqueceu uma das duas? Essa porta fica aberta. <b>Uma não substitui a outra.</b></div>
+</section>
+
+<!-- CHECKPOINT B -->
+<section class="slide" data-ck="B" data-notes="Uma pergunta só. Se vier baixo, volta no simulador do bucket e mostra a signed URL vencida.">
+  <span class="cp"><span>✓ Checkpoint B</span>Storage</span>
+  <div class="ckp" style="margin-top:18px">
+    <div>
+      <h3 class="lib">Bloco B na ficha</h3>
+      <p class="lead">Abre sozinho quando eu liberar. Não abriu? Código:</p>
+      <div class="code-big">ST5B</div>
+      <div class="items">
+        <div><b>B1</b>O link do relatório repassado um dia depois</div>
+      </div>
+    </div>
+    <div class="painel" data-painel="B"></div>
+  </div>
+</section>
+
+<!-- EXERCICIO -->
+<section class="slide" data-b="Exercício" data-notes="Enunciado completo em exercicios/aula5.md do template. Precisa de duas contas Google cadastradas como test users. Ordem sugerida: login no front primeiro, depois a authentication class (confere com o token da sua sessão no Postman), papéis no Django admin, filtro, e por último o Storage. Entrega por PR na branch aula-5, com a declaração de IA.">
+  <div class="kick">Exercício · BI da Loja Aurora</div>
+  <h2 style="margin-bottom:16px">O BI com login e papéis</h2>
+  <div class="row" style="gap:30px">
+    <div class="check sm" style="flex:1.45">
+      <label><input type="checkbox"><span>Provider Google no Supabase, login e logout no Next</span></label>
+      <label><input type="checkbox"><span>Rotas protegidas: sem sessão → <code>/login</code>; sem papel → <b>aguardando liberação</b></span></label>
+      <label><input type="checkbox"><span><code>lib/api</code> mandando o token em toda request</span></label>
+      <label><input type="checkbox"><span>Authentication class validando o JWT e criando o <code>Profile</code> no 1º acesso</span></label>
+      <label><input type="checkbox"><span>Papéis pelo Django admin: 1 gestor e 1 vendedor ligado a um <code>Vendedor</code> do CRM</span></label>
+      <label><input type="checkbox"><span>KPIs e pedidos filtrando por papel; ranking <b>só pro gestor</b></span></label>
+      <label><input type="checkbox"><span>Exportar CSV: bucket privado, signed URL, histórico em <code>RelatorioExportado</code></span></label>
+      <label><input type="checkbox"><span>Migration <code>RunSQL</code> com as policies por papel</span></label>
+      <label><input type="checkbox"><span>Teste com 2 contas: o vendedor vê só o dele e não baixa o relatório do gestor</span></label>
+    </div>
+    <div class="col" style="display:grid;gap:14px;align-content:start">
+      <div class="tree" style="font-size:15.5px"><span class="dir">bi-aurora/</span>
+├── <span class="dir">backend/</span>
+│   ├── <span class="dir">core/</span>   autenticacao, permissoes <span class="cm">hoje</span>
+│   ├── <span class="dir">crm/</span>    Profile com papel nulo
+│   ├── <span class="dir">kpis/</span>   services com do_papel  <span class="cm">hoje</span>
+│   └── <span class="dir">relatorios/</span> CSV, Storage, policies
+├── <span class="dir">frontend/src/</span>
+│   ├── <span class="dir">app/</span>  login/, auth/callback/   <span class="cm">hoje</span>
+│   ├── <span class="dir">lib/supabase/</span> cliente.ts      <span class="cm">hoje</span>
+│   └── <span class="dir">lib/api/</span>  cliente.ts com token
+└── <span class="dir">docs/aula5/</span>  prints, IA</div>
+      <div class="note gold" style="font-size:18px">Entrega: PR <code>aula-5</code> com prints do dashboard como gestor e como vendedor, do 403 no ranking, do relatório exportado e do Security Advisor sem alerta de RLS.</div>
+    </div>
+  </div>
+</section>
+
+<!-- EM CASA -->
+<section class="slide" data-b="Fechamento">
+  <div class="kick">Em casa</div>
+  <h2>Pra aprofundar sozinho</h2>
+  <div class="g3" style="gap:22px">
+    <div class="card"><div class="lab" style="color:var(--red)">Sessão</div><h3>Refresh token</h3><p style="font-size:19px">Por que o access_token vence em 1 hora e como o supabase-js renova sozinho.</p><p style="font-size:16px;margin-top:8px"><a href="https://supabase.com/docs/guides/auth/sessions">supabase.com/docs/guides/auth/sessions</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Next</div><h3>Proteger rota no servidor</h3><p style="font-size:19px">Middleware do Next checando a sessão antes da página carregar, em vez de checar no navegador.</p><p style="font-size:16px;margin-top:8px"><a href="https://supabase.com/docs/guides/auth/server-side/nextjs">supabase.com/docs/.../nextjs</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Produto</div><h3>Gestão de usuários</h3><p style="font-size:19px">Tela no front pro gestor atribuir papel, no lugar do Django admin.</p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">Relatórios</div><h3>Exportar em PDF</h3><p style="font-size:19px">Mesmo fluxo do CSV, com uma biblioteca que gera PDF no back.</p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">JWT</div><h3>JWT a fundo</h3><p style="font-size:19px">Claims, assinatura assimétrica e por que base64 não é criptografia.</p><p style="font-size:16px;margin-top:8px"><a href="https://jwt.io/introduction">jwt.io/introduction</a></p></div>
+    <div class="card"><div class="lab" style="color:var(--red)">DRF</div><h3>Authorize no Swagger</h3><p style="font-size:19px">Uma extensão do drf-spectacular faz o Swagger mostrar o botão Authorize pro Bearer.</p><p style="font-size:16px;margin-top:8px"><a href="https://drf-spectacular.readthedocs.io/en/latest/customization.html">drf-spectacular · customization</a></p></div>
+  </div>
+</section>
+
+<!-- FECHAMENTO -->
+<section class="slide dark" data-ck="C">
+  <div class="kick">Pra levar</div>
+  <h2>5 frases da aula</h2>
+  <div style="display:grid;gap:14px">
+    <p class="f">1 · Com OAuth o BI <b>não guarda senha</b>: confia no aviso assinado do Google</p>
+    <p class="f">2 · Autenticação é <b>quem você é</b>; autorização é o <b>papel</b>, que o gestor dá</p>
+    <p class="f">3 · O DRF <b>confere a assinatura</b> do token e lê o UID no <code>sub</code></p>
+    <p class="f">4 · O filtro por papel mora na <b>camada de serviço</b>, escrito uma vez</p>
+    <p class="f">5 · Duas portas, duas trancas: <b>RLS</b> no Supabase, <b>token + papel</b> no DRF</p>
+  </div>
+  <div class="row f" style="margin-top:34px;align-items:center">
+    <div class="note" style="flex:1"><b style="color:var(--gold)">Bloco C na ficha</b> · não abriu? código FM5C<br>O que ficou menos claro hoje?<div style="margin-top:12px"><button class="btn gold" data-libera="C">liberar bloco C</button> <span class="stat" id="libC" style="color:#c9d2dc;margin-left:10px"></span></div></div>
+    <div style="flex:1;text-align:right"><div class="stat" style="color:#c9d2dc">Próxima aula</div><h3 style="font-size:46px">ChatBot I</h3><p style="font-size:21px;color:#c9d2dc">Um assistente que conversa, lembra e não inventa número</p></div>
+  </div>
+</section>
+
+<div class="foot"><span id="fB"></span><span class="nav"><span id="fN"></span><button id="bP" aria-label="Anterior">‹</button><button id="bN" aria-label="Próximo">›</button><button id="bF" aria-label="Tela cheia">⛶</button></span></div>
+<div class="notes" id="notes"></div>
+<div class="prog" id="prog"></div>
+</div>
+
+<script>
+
+
+{
+const stage=document.getElementById('stage');
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+const fit=()=>{const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform=`translate(-50%,-50%) scale(${s})`};
+addEventListener('resize',fit);fit();
+let lastB='';const blk=slides.map(s=>{if(s.dataset.b)lastB=s.dataset.b;return lastB});
+const frags=i=>[...slides[i].querySelectorAll('.f')].sort((a,b)=>(+(a.dataset.o||0))-(+(b.dataset.o||0)));
+const shown=i=>frags(i).filter(e=>e.classList.contains('v')).length;
+const hooks={};
+const runHook=i=>{const h=slides[i].dataset.hook;if(h&&hooks[h])hooks[h](slides[i],shown(i))};
+function typeCmd(el,instant){const t=el.querySelector('.t');if(!t)return;const full=t.dataset.t;clearInterval(el._iv);
+  if(instant){t.textContent=full;el.classList.add('done');return}
+  t.textContent='';el.classList.remove('done');let k=0;
+  el._iv=setInterval(()=>{t.textContent=full.slice(0,++k);if(k>=full.length){clearInterval(el._iv);setTimeout(()=>el.classList.add('done'),180)}},38)}
+function show(el,instant){el.classList.add('v');if(el.classList.contains('cmd'))typeCmd(el,instant)}
+function hide(el){el.classList.remove('v','done');clearInterval(el._iv);const t=el.querySelector&&el.querySelector('.t');if(t)t.textContent=''}
+const notes=document.getElementById('notes');
+function go(i,all){i=Math.max(0,Math.min(slides.length-1,i));
+  slides[cur].classList.remove('on');cur=i;const s=slides[i];s.classList.add('on');
+  frags(i).forEach(e=>all?show(e,true):hide(e));runHook(i);
+  stage.dataset.th=s.classList.contains('dark')?'dark':s.classList.contains('redbg')?'redbg':'';
+  document.getElementById('fB').textContent=(i?'Aula 5 · '+blk[i]:'');
+  document.getElementById('fN').textContent=(i+1)+' / '+slides.length;
+  document.getElementById('prog').style.width=((i+1)/slides.length*100)+'%';
+  notes.innerHTML=s.dataset.notes?'<b>Nota:</b> '+s.dataset.notes:'<b>Nota:</b> sem notas neste slide.';
+  try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+function next(){const fs=frags(cur),n=shown(cur);if(n<fs.length){show(fs[n]);runHook(cur)}else go(cur+1,false)}
+function prev(){const fs=frags(cur),n=shown(cur);if(n>0){hide(fs[n-1]);runHook(cur)}else go(cur-1,true)}
+document.getElementById('bN').onclick=next;document.getElementById('bP').onclick=prev;
+const fs=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+document.getElementById('bF').onclick=fs;
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(e.target.closest&&e.target.closest('button')&&(e.key===' '||e.key==='Enter'))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev()}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
+  else if(e.key==='f'||e.key==='F')fs();
+  else if(e.key==='n'||e.key==='N')notes.classList.toggle('on');
+});
+const fromHash=()=>{const n=parseInt(location.hash.slice(1));return isNaN(n)?0:n-1};
+addEventListener('hashchange',()=>{const n=fromHash();if(n!==cur)go(n,false)});
+
+/* poll */
+document.querySelectorAll('.counter').forEach(c=>{const v=c.querySelector('.val');c.querySelectorAll('button').forEach(b=>b.onclick=()=>{v.textContent=Math.max(0,+v.textContent+ +b.dataset.d)})});
+
+/* quiz */
+document.querySelectorAll('.quiz').forEach(q=>q.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(q.classList.contains('done'))return;q.classList.add('done');
+  q.querySelectorAll('button').forEach(x=>{if(x.dataset.k===q.dataset.ok)x.classList.add('right')});
+  if(b.dataset.k!==q.dataset.ok)b.classList.add('wrong')}));
+
+/* ===== configuração da aula (troca aqui) ===== */
+const CFG={
+  aula:'aula5',
+  endpoint:'https://script.google.com/macros/s/AKfycbwc3o0lRO_Glexfna6U36x2VRF3WmcMB_JYzWZpqGI7RHtxdv7gBXicH8mZcTKb-mS5/exec',   // URL /exec do Apps Script (a mesma da ficha). Vazio = painel em modo demonstração
+  ficha:'https://azui09.github.io/aulas-tec-ejem/aula5/ficha/',
+  crmApi:''      // URL base da API do CRM, sem barra no fim (ex: https://aurora-crm.onrender.com). Vazio = placeholder
+};
+document.getElementById('fichaUrl').textContent=CFG.ficha.replace(/^https?:\/\//,'');
+
+const seg=(id,fn,ini)=>{const bs=[...document.querySelectorAll('#'+id+' button')];
+  const set=k=>{bs.forEach(b=>b.classList.toggle('on',b.dataset.k===k));fn(k)};
+  bs.forEach(b=>b.onclick=()=>set(b.dataset.k));set(ini);return set};
+const R$=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+/* quatro personagens */
+{const T={u:['Usuário','A Ana, no navegador. É a única que digita a senha, e digita <b>no site do Google</b>, nunca no BI.'],
+ a:['Aplicação','O BI da Aurora (Next em <code>:3000</code>). Ele só pede "quero saber quem é" e recebe uma sessão. Nunca vê a senha.'],
+ s:['Supabase Auth','O intermediário. Fala com o Google, cria o usuário em <code>auth.users</code> e entrega a sessão com o <b>access_token</b> que o DRF vai conferir.'],
+ g:['Google','O <b>provedor de identidade</b>: guarda a senha, faz a verificação em duas etapas e confirma pro Supabase que é a Ana.']};
+ const ds=[...document.querySelectorAll('#paAct div')],tip=document.getElementById('paTip');
+ const set=k=>{ds.forEach(d=>d.classList.toggle('on',d.dataset.k===k));tip.innerHTML=`<h3>${T[k][0]}</h3><p style="font-size:23px">${T[k][1]}</p>`};
+ ds.forEach(d=>{d.style.cursor='pointer';d.onclick=()=>set(d.dataset.k)});set('s');}
+
+/* fluxo OAuth */
+{const P=[
+ ['u','localhost:3000/login','Ana clica em <b>Entrar com Google</b>. O Next chama <code>signInWithOAuth</code> no Supabase.'],
+ ['s','SEU-PROJETO.supabase.co/auth/v1/authorize?provider=google&amp;redirect_to=...','O Supabase guarda pra onde voltar (<code>redirect_to</code>) e manda o navegador pro Google.'],
+ ['g','accounts.google.com/o/oauth2/v2/auth?client_id=...','A Ana digita a senha <b>no Google</b> e autoriza o BI a saber o nome e o e-mail dela.'],
+ ['s','SEU-PROJETO.supabase.co/auth/v1/callback?code=4/0Ab...','O Google devolve um <b>code</b> pro Supabase (redirect cadastrado no Google). O Supabase confirma com o Google e cria o usuário em <code>auth.users</code>.'],
+ ['a','localhost:3000/auth/callback?code=9c1e...','O Supabase manda o navegador de volta pro Next com outro <b>code</b>, de uso único (redirect cadastrado no Supabase).'],
+ ['a','localhost:3000/dashboard','A rota de callback troca o code pela <b>sessão</b> (<code>exchangeCodeForSession</code>) e grava em cookie. Ana está logada.']];
+ let i=0;const ds=[...document.querySelectorAll('#ofAct div')];
+ const draw=()=>{const p=P[i];ds.forEach(d=>{d.classList.toggle('on',d.dataset.k===p[0]);d.classList.toggle('nx',d.dataset.k==='u'&&p[0]!=='u')});
+  document.getElementById('ofUrl').innerHTML=p[1];document.getElementById('ofN').textContent='Passo '+(i+1);document.getElementById('ofTx').innerHTML=p[2];
+  document.getElementById('ofCnt').textContent=(i+1)+' de '+P.length};
+ document.getElementById('ofNext').onclick=()=>{if(i<P.length-1){i++;draw()}};
+ document.getElementById('ofPrev').onclick=()=>{if(i>0){i--;draw()}};draw();}
+
+/* redirect cadastrado */
+{const M={ok:{u:'localhost:3000/dashboard',p:'<b>Loja Aurora · vendas</b><br><span style="color:var(--mut)">Olá, Ana</span>',v:'ok',t:'As duas listas têm o endereço certo: o Google volta pro Supabase, o Supabase volta pro Next.'},
+ goo:{u:'accounts.google.com/signin/oauth/error',p:'<b style="color:var(--bad)">Erro 400: redirect_uri_mismatch</b><br><span style="font-size:19px;color:var(--mut)">O URI de redirecionamento na solicitação não corresponde aos autorizados para o cliente OAuth.</span>',v:'bad',t:'Faltou o callback do <b>Supabase</b> na lista do Google. O Google nem mostra a tela de login.'},
+ sb:{u:'localhost:3000/?code=9c1e...',p:'<b>Página inicial do Next</b><br><span style="font-size:19px;color:var(--mut)">O login "não funcionou": ninguém trocou o code pela sessão.</span>',v:'neu',t:'Faltou o <code>/auth/callback</code> na lista do Supabase. Ele não dá erro: manda pro <b>Site URL</b>, e a rota de callback nunca roda.'},
+ evil:{u:'localhost:3000/?code=9c1e...',p:'<b>Página inicial do Next</b><br><span style="font-size:19px;color:var(--mut)">O link pedia <code>redirectTo=https://golpe.com</code>. O Supabase ignorou.</span>',v:'ok',t:'É o <b>porquê</b> da lista: se qualquer endereço valesse, um link de golpe faria o <b>code</b> da Ana ir parar no site do atacante.'}};
+ seg('rdSeg',k=>{document.getElementById('rdUrl').innerHTML=M[k].u;document.getElementById('rdPg').innerHTML=M[k].p;const v=document.getElementById('rdVer');v.className='verdict '+M[k].v;v.innerHTML=M[k].t},'ok');}
+
+/* a sessão */
+{const T={at:['access_token','O <b>JWT</b> que vai no header <code>Authorization: Bearer ...</code> de toda chamada pro DRF. É ele que o bloco 3 abre.'],
+ rt:['refresh_token','Serve pra pedir um access_token novo quando o atual vence. O supabase-js faz isso sozinho.'],
+ ex:['expires_in','3600 segundos: o access_token vale <b>1 hora</b>. Vazou? Para de valer logo.'],
+ id:['user.id','O <b>UID</b>: o id da Ana em <code>auth.users</code>. Guarda esse valor, ele vai aparecer em três lugares.'],
+ md:['user_metadata','O que o Google mandou: nome e foto. O DRF usa o nome pra preencher o <code>Profile</code>.']};
+ const hs=[...document.querySelectorAll('#seJson .hot2')],tip=document.getElementById('seTip');
+ const set=k=>{hs.forEach(h=>h.classList.toggle('sel',h.dataset.k===k));tip.innerHTML=`<h3>${T[k][0]}</h3><p style="font-size:23px">${T[k][1]}</p>`};
+ hs.forEach(h=>h.onclick=()=>set(h.dataset.k));set('at');}
+
+/* JWT por dentro */
+{const b64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_');
+ const H={alg:'ES256',kid:'b7e2c1d4',typ:'JWT'};
+ const PL={sub:'8f14e45f-ceea-4e6b-9c3a-2d1f0b7a5c11',email:'ana.gestora@gmail.com',role:'authenticated',aud:'authenticated',iss:'https://SEU-PROJETO.supabase.co/auth/v1',exp:1796403600};
+ const SIG='Xq3vR8kLm2Tz9WbN4cYp7HdF1gJs6QeU0aVoKiMxBnC5tEwZyLr-PhSu_DjGf';
+ const tok=document.getElementById('jwTok');
+ tok.innerHTML=`<span class="jh" data-k="h">${b64(H)}</span>.<span class="jp" data-k="p">${b64(PL)}</span>.<span class="js" data-k="s">${SIG}</span>`;
+ const js=o=>JSON.stringify(o,null,2).replace(/"(\w+)":/g,'<span class="k2">"$1"</span>:').replace(/: "([^"]*)"/g,': <span class="s">"$1"</span>').replace(/: (\d+)/g,': <span class="n">$1</span>');
+ const O={h:js(H),p:js(PL).replace('"sub"</span>','"sub"</span>').replace(/(<span class="k2">"sub"<\/span>: <span class="s">"[^"]*"<\/span>)/,'<span class="hot2 sel">$1</span>'),
+  s:'<span class="c">// não é JSON: são bytes da assinatura</span>\n<span class="c">// feita com a chave PRIVADA do Supabase</span>\n\nverifica(header + "." + payload,\n         assinatura,\n         <span class="s">chave_publica_do_jwks</span>)'};
+ const T={h:['Header','Qual algoritmo assinou (<code>ES256</code>) e qual chave (<code>kid</code>). O DRF usa o <code>kid</code> pra achar a chave pública certa no JWKS.'],
+  p:['Payload','Os dados. <code>sub</code> é o <b>UID</b>. <code>exp</code> é quando vence. É só base64: <b>qualquer um lê</b>, cola no jwt.io e vê.'],
+  s:['Assinatura','O carimbo. Só o Supabase tem a chave privada pra fazer; qualquer um confere com a pública. Mudou uma letra do payload? <b>Não bate mais.</b>']};
+ const ss=[...tok.querySelectorAll('span')];
+ const set=k=>{ss.forEach(s=>{s.classList.toggle('sel',s.dataset.k===k);s.classList.toggle('dim',s.dataset.k!==k)});document.getElementById('jwOut').innerHTML=O[k];document.getElementById('jwTip').innerHTML=`<h3>${T[k][0]}</h3><p style="font-size:22px">${T[k][1]}</p>`};
+ ss.forEach(s=>s.onclick=()=>set(s.dataset.k));set('p');}
+
+/* token adulterado */
+{const M={ok:{q:'curl localhost:8000/api/kpis/resumo/ \\\n  -H "Authorization: Bearer eyJ..."\n<span class="gr"># sub = Ana · assinatura do Supabase</span>',r:'<span class="ok2">HTTP 200</span>\n{<span class="k2">"faturamento"</span>: <span class="s">"2104880.00"</span>, ...}',v:'ok',t:'Assinatura confere, não venceu, <code>aud</code> e <code>iss</code> certos. O <code>sub</code> vira o <code>request.user</code>.'},
+ ed:{q:'curl localhost:8000/api/kpis/resumo/ \\\n  -H "Authorization: Bearer eyJ..."\n<span class="x5"># sub trocado pro da Ana · assinatura do Bruno</span>',r:'<span class="bad">HTTP 401</span>\n{<span class="k2">"detail"</span>: <span class="s">"Token inválido ou vencido."</span>}',v:'bad',t:'O Bruno trocou o <code>sub</code> pelo da Ana. A assinatura era do payload antigo: <b>não bate</b>. Pra assinar de novo ele precisaria da chave privada do Supabase.'},
+ ve:{q:'curl localhost:8000/api/kpis/resumo/ \\\n  -H "Authorization: Bearer eyJ..."\n<span class="x5"># exp = ontem</span>',r:'<span class="bad">HTTP 401</span>\n{<span class="k2">"detail"</span>: <span class="s">"Token inválido ou vencido."</span>}',v:'neu',t:'Venceu (<code>exp</code> no passado). No navegador, o supabase-js renova com o refresh_token e a pessoa nem percebe.'},
+ sem:{q:'curl localhost:8000/api/kpis/resumo/',r:'<span class="bad">HTTP 401</span>\n<span class="c">WWW-Authenticate: Bearer</span>\n{<span class="k2">"detail"</span>: <span class="s">"Authentication credentials were not provided."</span>}',v:'neu',t:'Sem header: a authentication class devolve <code>None</code> (anônimo) e a permission barra com <b>401</b>. Até a aula 4, isso dava 200.'}};
+ seg('tkSeg',k=>{document.getElementById('tkReq').innerHTML=M[k].q;document.getElementById('tkRes').innerHTML=M[k].r;const v=document.getElementById('tkVer');v.className='verdict '+M[k].v;v.innerHTML=M[k].t},'ok');}
+
+/* UID em 3 lugares */
+{const b=document.getElementById('uidBox');document.getElementById('uidBt').onclick=()=>b.classList.toggle('on');}
+
+/* arquivos novos e alterados */
+{const T={aut:['core/autenticacao.py','<b>Quem é.</b> Lê o header <code>Authorization</code>, confere o JWT pela chave pública do Supabase e devolve o <code>Profile</code> como <code>request.user</code>.'],
+ per:['core/permissoes.py','<b>O que pode.</b> <code>TemPapel</code> (padrão de todo endpoint) e <code>SoGestor</code> (ranking).'],
+ svc:['kpis/services.py','Ganha o parâmetro <code>profile</code> e o filtro por papel, <b>num lugar só</b>. As views passam o <code>request.user</code>.'],
+ rel:['relatorios/','App novo do bloco 4: gera o CSV, sobe pro Storage, guarda o histórico e a migration das policies.'],
+ sbc:['lib/supabase/cliente.ts','O client do Supabase no navegador, com a <b>publishable key</b>. Faz login, logout e entrega a sessão.'],
+ rot:['app/login · app/auth/callback','A página com o botão e a rota que troca o <b>code</b> pela sessão.'],
+ api:['lib/api/cliente.ts','O <code>get</code> da aula 4 passa a mandar o token. <b>Três linhas</b>, e nenhum componente muda.']};
+ const hs=[...document.querySelectorAll('#arTree .hot')],tip=document.getElementById('arTip');
+ const set=k=>{hs.forEach(h=>h.classList.toggle('sel',h.dataset.k===k));tip.innerHTML=`<h3>${T[k][0]}</h3><p style="font-size:22px">${T[k][1]}</p>`};
+ hs.forEach(h=>h.onclick=()=>set(h.dataset.k));set('aut');}
+
+/* gestor x vendedor (números de exemplo) */
+{const k=(lb,vl)=>`<div class="kpi"><div class="lb">${lb}</div><div class="vl">${vl}</div></div>`;
+ const rk=l=>`<div class="chart" style="margin-top:14px"><div class="tt">Ranking de vendedores</div>${l}</div>`;
+ const lin=(n,v,w)=>`<div style="display:flex;align-items:center;gap:10px;font:600 16px Inter;margin:6px 0"><span style="width:120px">${n}</span><i style="display:block;height:16px;width:${w}px;background:var(--navy);border-radius:4px"></i><span style="color:var(--mut)">${v}</span></div>`;
+ const req=(c,p)=>`<div><span class="${c<300?'s2':'s4'}">${c}</span>  ${p}</div>`;
+ const M={g:{w:'Ana · gestor',d:`<div class="kpis">${k('Faturamento','R$ 2,1 mi')}${k('Ticket médio','R$ 1.871')}${k('Pedidos pagos','1.125')}${k('Cancelamento','8,0%')}</div>`+rk(lin('Lia S.','R$ 312 mil',260)+lin('Bruno C.','R$ 198 mil',165)+lin('Davi R.','R$ 151 mil',126)),
+   n:req(200,'resumo/')+req(200,'faturamento-mensal/')+req(200,'ranking-vendedores/')},
+  v:{w:'Bruno · vendedor',d:`<div class="kpis">${k('Faturamento','R$ 198 mil')}${k('Ticket médio','R$ 1.802')}${k('Pedidos pagos','110')}${k('Cancelamento','7,1%')}</div>`+'<div class="state vazio" style="min-height:120px;margin-top:14px;font-size:19px">Ranking disponível só pro gestor</div>',
+   n:req(200,'resumo/')+req(200,'faturamento-mensal/')+req(403,'ranking-vendedores/')},
+  n:{w:'Carla · sem papel',d:'<div class="state vazio" style="min-height:230px">Aguardando liberação do gestor.<br><span style="font:500 18px Inter">Você entrou, mas ainda não tem acesso aos números.</span></div>',
+   n:req(403,'resumo/')+req(403,'faturamento-mensal/')},
+  x:{w:'ninguém',d:'<div class="state" style="min-height:230px;background:#fff">Redirecionando pro <code>/login</code>...</div>',
+   n:req(401,'resumo/')}};
+ seg('gvSeg',key=>{const m=M[key];document.getElementById('gvDash').innerHTML=`<div class="top"><span>Loja Aurora · 1º tri 2026</span><span class="who">${m.w}</span></div>`+m.d;document.getElementById('gvNet').innerHTML=m.n},'g');}
+
+/* bucket público x privado */
+{const M={pub:{u:'.../storage/v1/object/<b>public</b>/relatorios/8f14.../mensal.csv',p:'<code>mes;faturamento</code><br><code>2026-01;912340.10</code><br><span style="color:var(--mut);font-size:19px">baixou. Quem tiver a URL baixa, pra sempre.</span>',v:'bad',t:'Bucket público serve <b>qualquer um</b> com a URL: bom pra logo e foto de produto, péssimo pra relatório de vendas.'},
+ priv:{u:'.../storage/v1/object/relatorios/8f14.../mensal.csv',p:'<b style="color:var(--bad)">400</b><br><code style="font-size:18px">{"error": "not_found", "message": "Object not found"}</code>',v:'ok',t:'Privado: sem permissão, o arquivo <b>não sai</b>. Nem confirma que ele existe.'},
+ sig:{u:'.../object/<b>sign</b>/relatorios/8f14.../mensal.csv?token=eyJ...',p:'<code>mes;faturamento</code><br><code>2026-01;912340.10</code><br><span style="color:var(--mut);font-size:19px">baixou. O link vale 5 minutos.</span>',v:'ok',t:'Signed URL: o DRF confere que o relatório é seu e gera um link <b>com prazo</b>. Quem tiver o link baixa até vencer.'},
+ venc:{u:'.../object/sign/relatorios/8f14.../mensal.csv?token=eyJ...',p:'<b style="color:var(--bad)">400</b><br><code style="font-size:18px">{"error": "InvalidJWT", "message": "\\"exp\\" claim timestamp check failed"}</code>',v:'neu',t:'Venceu. Por isso o prazo é <b>curto</b>: link repassado no grupo do WhatsApp para de funcionar sozinho.'}};
+ seg('bkSeg',k=>{document.getElementById('bkUrl').innerHTML=M[k].u;document.getElementById('bkPg').innerHTML=M[k].p;const v=document.getElementById('bkVer');v.className='verdict '+M[k].v;v.innerHTML=M[k].t},'pub');}
+
+
+/* painel ao vivo dos checkpoints */
+const PAINEL={key:null,iv:null};
+try{PAINEL.key=localStorage.getItem('ejem-painel-chave')}catch(e){}
+const ITENS={A:[['A1','UID em quais lugares'],['A2','Validar o token (aberta)'],['A3','Filtro na camada de serviço']],B:[['B1','Signed URL vencida']]};
+function pinta(el,b,j){const it=ITENS[b];
+  const bars=it.map(([k,nome])=>{const v=(j.itens||{})[k]||{n:0,pct:0},p=Math.round((v.pct||0)*100),cl=p>=70?'':p>=40?'mid':'low';
+    return `<div class="bar ${v.n?cl:''}"><div class="l"><span>${k} · ${nome}</span><span>${v.n?p+'%':'–'}</span></div><div class="t"><i style="width:${v.n?p:0}%"></i></div></div>`}).join('');
+  el.innerHTML=`<div class="tp"><h3>Ao vivo · bloco ${b}</h3><div style="text-align:right"><div class="n">${j.enviaram||0}</div><div class="stat">enviaram</div></div></div>${bars}<div class="msg">${j.msg||('bloco liberado pra turma · atualizado às '+new Date().toLocaleTimeString('pt-BR').slice(0,5))}</div>`}
+function consulta(el){const b=el.dataset.painel;
+  if(!CFG.endpoint){const fake={enviaram:12,itens:{}};ITENS[b].forEach(([k],i)=>fake.itens[k]={n:12,pct:[.83,.58,.92,.5,.75][i%5]});fake.msg='modo demonstração: configure o endpoint no topo do script';pinta(el,b,fake);return}
+  fetch(`${CFG.endpoint}?acao=agregados&aula=${CFG.aula}&bloco=${b}&chave=${encodeURIComponent(PAINEL.key||'')}&t=${Date.now()}`).then(r=>r.json()).then(j=>{
+    if(!j.ok){if(j.erro==='chave'){PAINEL.key=null;try{localStorage.removeItem('ejem-painel-chave')}catch(e){}abre(el,'Chave recusada.')}else pinta(el,b,{enviaram:0,msg:'erro: '+j.erro});return}
+    pinta(el,b,j)}).catch(()=>pinta(el,b,{enviaram:0,msg:'sem contato com o servidor'}))}
+function pedeChave(){if(!CFG.endpoint)return true;if(PAINEL.key)return true;const k=prompt('Chave do professor (PROF_KEY do Apps Script)');if(!k)return false;PAINEL.key=k.trim();try{localStorage.setItem('ejem-painel-chave',PAINEL.key)}catch(e){}return true}
+function libera(b){
+  if(!CFG.endpoint)return Promise.resolve({ok:true,demo:true});
+  return fetch(CFG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'liberar',aula:CFG.aula,bloco:b,chave:PAINEL.key||''})}).then(r=>r.json()).then(j=>{
+    if(!j.ok&&j.erro==='chave'){PAINEL.key=null;try{localStorage.removeItem('ejem-painel-chave')}catch(e){}}
+    return j}).catch(()=>({ok:false,erro:'sem contato com o servidor'}))}
+function abre(el,msg){const b=el.dataset.painel;
+  el.innerHTML=`<div class="tp"><h3>Painel ao vivo</h3></div><p style="font-size:21px;color:var(--mut);margin:20px 0">${msg||'Libera o bloco '+b+' na ficha de todo mundo e mostra quantos enviaram e a taxa de acerto por item.'}</p><button class="btn red">liberar bloco ${b} e abrir painel</button>`;
+  el.querySelector('button').onclick=()=>{if(!pedeChave())return;const bt=el.querySelector('button');bt.textContent='liberando...';
+    libera(b).then(j=>{
+      if(!j.ok){abre(el,j.erro==='chave'?'Chave recusada. Tenta de novo.':'Não consegui liberar ('+j.erro+'). Passa o código do slide pra turma.');return}
+      el.dataset.vivo='1';el.dataset.lib=j.demo?'demo':'1';consulta(el);clearInterval(PAINEL.iv);
+      PAINEL.iv=setInterval(()=>{if(el.closest('.slide').classList.contains('on'))consulta(el)},8000)})}}
+document.querySelectorAll('.painel').forEach(el=>abre(el));
+document.querySelectorAll('[data-libera]').forEach(bt=>bt.onclick=()=>{if(!pedeChave())return;const b=bt.dataset.libera,st=document.getElementById('lib'+b);st.textContent='liberando...';
+  libera(b).then(j=>{st.textContent=j.ok?(j.demo?'modo demonstração':'liberado pra turma'):(j.erro==='chave'?'chave recusada':'falhou: passa o código')})});
+
+
+go(fromHash(),false);
+}
+</script>
+</body>
+</html>
+
